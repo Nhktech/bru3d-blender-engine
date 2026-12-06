@@ -1,0 +1,507 @@
+{
+  "schema": "bru3d-asset-manifest/1",
+  "generated_utc": "2026-12-06T08:28:24+00:00",
+  "blender_version": "4.0.2",
+  "unit": "metre",
+  "note": "Every entry was imported in Blender 4.0.2 and measured; corrupt/non-glTF files are removed automatically.",
+  "count": 12,
+  "removed": [],
+  "failed": [],
+  "assets": [
+    {
+      "key": "cat",
+      "category": "animals",
+      "file": "animals/cat.glb",
+      "source": "https://github.com/Vuena/free-low-poly-animals-cc0",
+      "license": "CC0-1.0",
+      "credit": "Vuena free low-poly animals",
+      "bytes": 942024,
+      "height_m": 0.5618,
+      "width_m": 0.3992,
+      "depth_m": 0.564,
+      "bbox_min": [
+        -0.1987,
+        -0.2392,
+        -0.004
+      ],
+      "bbox_max": [
+        0.2004,
+        0.3248,
+        0.5578
+      ],
+      "triangles": 9640,
+      "meshes": 2,
+      "materials": 1,
+      "textures": [
+        "animal_cat_albedo",
+        "animal_cat_orm"
+      ],
+      "bone_shapes": 1,
+      "armatures": 1,
+      "bones": 19,
+      "actions": [
+        "attack_cat",
+        "call_cat",
+        "death_cat",
+        "eat_cat",
+        "hit_cat",
+        "idle_alt_cat",
+        "idle_cat",
+        "jump_cat",
+        "run_cat",
+        "sit_cat",
+        "sleep_cat",
+        "walk_cat"
+      ]
+    },
+    {
+      "key": "fox",
+      "category": "animals",
+      "file": "animals/fox.glb",
+      "source": "https://github.com/Vuena/free-low-poly-animals-cc0",
+      "license": "CC0-1.0",
+      "credit": "Vuena free low-poly animals",
+      "bytes": 922552,
+      "height_m": 0.6405,
+      "width_m": 0.4328,
+      "depth_m": 0.9287,
+      "bbox_min": [
+        -0.2155,
+        -0.3846,
+        -0.004
+      ],
+      "bbox_max": [
+        0.2173,
+        0.5441,
+        0.6365
+      ],
+      "triangles": 9800,
+      "meshes": 2,
+      "materials": 1,
+      "textures": [
+        "animal_fox_albedo",
+        "animal_fox_orm"
+      ],
+      "bone_shapes": 1,
+      "armatures": 1,
+      "bones": 19,
+      "actions": [
+        "attack_fox",
+        "call_fox",
+        "death_fox",
+        "eat_fox",
+        "hit_fox",
+        "idle_alt_fox",
+        "idle_fox",
+        "jump_fox",
+        "run_fox",
+        "sit_fox",
+        "sleep_fox",
+        "walk_fox"
+      ]
+    },
+    {
+      "key": "kaykit_knight",
+      "category": "characters",
+      "file": "characters/kaykit_knight.glb",
+      "source": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0",
+      "license": "CC0-1.0",
+      "credit": "KayKit Character Pack Adventures",
+      "bytes": 3659532,
+      "height_m": 2.4614,
+      "width_m": 2.0024,
+      "depth_m": 2.7979,
+      "bbox_min": [
+        -0.9127,
+        -2.1401,
+        -0.0006
+      ],
+      "bbox_max": [
+        1.0897,
+        0.6578,
+        2.4608
+      ],
+      "triangles": 6952,
+      "meshes": 15,
+      "materials": 1,
+      "textures": [
+        "knight_texture"
+      ],
+      "bone_shapes": 1,
+      "armatures": 1,
+      "bones": 41,
+      "actions": [
+        "1H_Melee_Attack_Chop_Rig",
+        "1H_Melee_Attack_Slice_Diagonal_Rig",
+        "1H_Melee_Attack_Slice_Horizontal_Rig",
+        "1H_Melee_Attack_Stab_Rig",
+        "1H_Ranged_Aiming_Rig",
+        "1H_Ranged_Reload_Rig",
+        "1H_Ranged_Shoot_Rig",
+        "1H_Ranged_Shooting_Rig",
+        "2H_Melee_Attack_Chop_Rig",
+        "2H_Melee_Attack_Slice_Rig",
+        "2H_Melee_Attack_Spin_Rig",
+        "2H_Melee_Attack_Spinning_Rig",
+        "2H_Melee_Attack_Stab_Rig",
+        "2H_Melee_Idle_Rig",
+        "2H_Ranged_Aiming_Rig",
+        "2H_Ranged_Reload_Rig",
+        "2H_Ranged_Shoot_Rig",
+        "2H_Ranged_Shooting_Rig",
+        "Block_Attack_Rig",
+        "Block_Hit_Rig",
+        "Block_Rig",
+        "Blocking_Rig",
+        "Cheer_Rig",
+        "Death_A_Pose_Rig",
+        "Death_A_Rig",
+        "Death_B_Pose_Rig",
+        "Death_B_Rig",
+        "Dodge_Backward_Rig",
+        "Dodge_Forward_Rig",
+        "Dodge_Left_Rig",
+        "Dodge_Right_Rig",
+        "Dualwield_Melee_Attack_Chop_Rig",
+        "Dualwield_Melee_Attack_Slice_Rig",
+        "Dualwield_Melee_Attack_Stab_Rig",
+        "Hit_A_Rig",
+        "Hit_B_Rig",
+        "Idle_Rig",
+        "Interact_Rig",
+        "Jump_Full_Long_Rig",
+        "Jump_Full_Short_Rig",
+        "Jump_Idle_Rig",
+        "Jump_Land_Rig",
+        "Jump_Start_Rig",
+        "Lie_Down_Rig",
+        "Lie_Idle_Rig",
+        "Lie_Pose_Rig",
+        "Lie_StandUp_Rig",
+        "PickUp_Rig",
+        "Running_A_Rig",
+        "Running_B_Rig",
+        "Running_Strafe_Left_Rig",
+        "Running_Strafe_Right_Rig",
+        "Sit_Chair_Down_Rig",
+        "Sit_Chair_Idle_Rig",
+        "Sit_Chair_Pose_Rig",
+        "Sit_Chair_StandUp_Rig",
+        "Sit_Floor_Down_Rig",
+        "Sit_Floor_Idle_Rig",
+        "Sit_Floor_Pose_Rig",
+        "Sit_Floor_StandUp_Rig",
+        "Spellcast_Long_Rig",
+        "Spellcast_Raise_Rig",
+        "Spellcast_Shoot_Rig",
+        "Spellcasting_Rig",
+        "T-Pose_Rig",
+        "Throw_Rig",
+        "Unarmed_Idle_Rig",
+        "Unarmed_Melee_Attack_Kick_Rig",
+        "Unarmed_Melee_Attack_Punch_A_Rig",
+        "Unarmed_Melee_Attack_Punch_B_Rig",
+        "Unarmed_Pose_Rig",
+        "Use_Item_Rig",
+        "Walking_A_Rig",
+        "Walking_B_Rig",
+        "Walking_Backwards_Rig",
+        "Walking_C_Rig"
+      ]
+    },
+    {
+      "key": "quaternius_male_casual",
+      "category": "characters",
+      "file": "characters/quaternius_male_casual.glb",
+      "source": "https://github.com/bstrauss23/quaternius-models",
+      "license": "CC0-1.0",
+      "credit": "Quaternius (animated men pack)",
+      "bytes": 1472524,
+      "height_m": 1.8,
+      "width_m": 0.6012,
+      "depth_m": 0.3096,
+      "bbox_min": [
+        -0.3175,
+        -0.1848,
+        -0.0015
+      ],
+      "bbox_max": [
+        0.2837,
+        0.1249,
+        1.7985
+      ],
+      "triangles": 1854,
+      "meshes": 1,
+      "materials": 6,
+      "textures": [],
+      "bone_shapes": 1,
+      "armatures": 1,
+      "bones": 42,
+      "actions": [
+        "Man_Clapping_HumanArmature",
+        "Man_Death_HumanArmature",
+        "Man_Idle_HumanArmature",
+        "Man_Jump_HumanArmature",
+        "Man_Punch_HumanArmature",
+        "Man_Run_HumanArmature",
+        "Man_RunningJump_HumanArmature",
+        "Man_Sitting_HumanArmature",
+        "Man_Standing_HumanArmature",
+        "Man_SwordSlash_HumanArmature",
+        "Man_Walk_HumanArmature"
+      ]
+    },
+    {
+      "key": "bed_single",
+      "category": "furniture",
+      "file": "furniture/bed_single.glb",
+      "source": "https://github.com/bstrauss23/quaternius-models",
+      "license": "CC0-1.0",
+      "credit": "Quaternius home interior",
+      "bytes": 20600,
+      "height_m": 0.6773,
+      "width_m": 0.9896,
+      "depth_m": 1.97,
+      "bbox_min": [
+        -0.4833,
+        -0.985,
+        0.0
+      ],
+      "bbox_max": [
+        0.5063,
+        0.985,
+        0.6773
+      ],
+      "triangles": 536,
+      "meshes": 1,
+      "materials": 5,
+      "textures": [],
+      "bone_shapes": 0,
+      "armatures": 0,
+      "bones": 0,
+      "actions": []
+    },
+    {
+      "key": "chair",
+      "category": "furniture",
+      "file": "furniture/chair.glb",
+      "source": "https://github.com/bstrauss23/quaternius-models",
+      "license": "CC0-1.0",
+      "credit": "Quaternius home interior",
+      "bytes": 12160,
+      "height_m": 0.8839,
+      "width_m": 0.3809,
+      "depth_m": 0.4127,
+      "bbox_min": [
+        -0.1904,
+        -0.1904,
+        -0.0017
+      ],
+      "bbox_max": [
+        0.1904,
+        0.2223,
+        0.8822
+      ],
+      "triangles": 216,
+      "meshes": 1,
+      "materials": 1,
+      "textures": [],
+      "bone_shapes": 0,
+      "armatures": 0,
+      "bones": 0,
+      "actions": []
+    },
+    {
+      "key": "sink",
+      "category": "furniture",
+      "file": "furniture/sink.glb",
+      "source": "https://github.com/bstrauss23/quaternius-models",
+      "license": "CC0-1.0",
+      "credit": "Quaternius home interior",
+      "bytes": 11912,
+      "height_m": 0.7234,
+      "width_m": 0.6947,
+      "depth_m": 0.4076,
+      "bbox_min": [
+        -0.3474,
+        -0.2558,
+        0.0753
+      ],
+      "bbox_max": [
+        0.3474,
+        0.1518,
+        0.7987
+      ],
+      "triangles": 350,
+      "meshes": 1,
+      "materials": 2,
+      "textures": [],
+      "bone_shapes": 0,
+      "armatures": 0,
+      "bones": 0,
+      "actions": []
+    },
+    {
+      "key": "bush_common",
+      "category": "nature",
+      "file": "nature/bush_common.glb",
+      "source": "https://github.com/bstrauss23/quaternius-models",
+      "license": "CC0-1.0",
+      "credit": "Quaternius stylized nature",
+      "bytes": 113692,
+      "height_m": 1.5818,
+      "width_m": 1.9148,
+      "depth_m": 1.9651,
+      "bbox_min": [
+        -0.9235,
+        -0.9908,
+        -0.2347
+      ],
+      "bbox_max": [
+        0.9914,
+        0.9744,
+        1.3471
+      ],
+      "triangles": 900,
+      "meshes": 1,
+      "materials": 1,
+      "textures": [
+        "Leaves_TwistedTree_C"
+      ],
+      "bone_shapes": 0,
+      "armatures": 0,
+      "bones": 0,
+      "actions": []
+    },
+    {
+      "key": "rock_medium",
+      "category": "nature",
+      "file": "nature/rock_medium.glb",
+      "source": "https://github.com/bstrauss23/quaternius-models",
+      "license": "CC0-1.0",
+      "credit": "Quaternius stylized nature",
+      "bytes": 159252,
+      "height_m": 2.2598,
+      "width_m": 3.2251,
+      "depth_m": 2.9891,
+      "bbox_min": [
+        -1.7273,
+        -1.8393,
+        -0.2711
+      ],
+      "bbox_max": [
+        1.4979,
+        1.1499,
+        1.9887
+      ],
+      "triangles": 342,
+      "meshes": 1,
+      "materials": 1,
+      "textures": [
+        "Rocks_Diffuse"
+      ],
+      "bone_shapes": 0,
+      "armatures": 0,
+      "bones": 0,
+      "actions": []
+    },
+    {
+      "key": "tree_common",
+      "category": "nature",
+      "file": "nature/tree_common.glb",
+      "source": "https://github.com/bstrauss23/quaternius-models",
+      "license": "CC0-1.0",
+      "credit": "Quaternius stylized nature",
+      "bytes": 719176,
+      "height_m": 7.2648,
+      "width_m": 4.3114,
+      "depth_m": 4.5777,
+      "bbox_min": [
+        -2.1945,
+        -2.3532,
+        -0.2428
+      ],
+      "bbox_max": [
+        2.117,
+        2.2245,
+        7.022
+      ],
+      "triangles": 6265,
+      "meshes": 1,
+      "materials": 2,
+      "textures": [
+        "Bark_NormalTree",
+        "Bark_NormalTree_Normal",
+        "Leaves_NormalTree_C"
+      ],
+      "bone_shapes": 0,
+      "armatures": 0,
+      "bones": 0,
+      "actions": []
+    },
+    {
+      "key": "motorcycle",
+      "category": "vehicles",
+      "file": "vehicles/motorcycle.glb",
+      "source": "https://github.com/KenneyNL/Starter-Kit-Racing",
+      "license": "CC0-1.0",
+      "credit": "Kenney Starter Kit Racing (3D models CC0)",
+      "bytes": 97172,
+      "height_m": 1.266,
+      "width_m": 1.09,
+      "depth_m": 2.4351,
+      "bbox_min": [
+        -0.545,
+        -1.3175,
+        0.0
+      ],
+      "bbox_max": [
+        0.545,
+        1.1175,
+        1.266
+      ],
+      "triangles": 960,
+      "meshes": 4,
+      "materials": 1,
+      "textures": [
+        "/data/data/com.termux/files/home/what-if/bru3d-blender-engine/assets/vehicles/Textures/colormap.png"
+      ],
+      "bone_shapes": 0,
+      "armatures": 0,
+      "bones": 0,
+      "actions": []
+    },
+    {
+      "key": "truck_red",
+      "category": "vehicles",
+      "file": "vehicles/truck_red.glb",
+      "source": "https://github.com/KenneyNL/Starter-Kit-Racing",
+      "license": "CC0-1.0",
+      "credit": "Kenney Starter Kit Racing (3D models CC0)",
+      "bytes": 92436,
+      "height_m": 1.3,
+      "width_m": 1.5,
+      "depth_m": 2.8,
+      "bbox_min": [
+        -0.75,
+        -1.4,
+        0.0
+      ],
+      "bbox_max": [
+        0.75,
+        1.4,
+        1.3
+      ],
+      "triangles": 946,
+      "meshes": 6,
+      "materials": 1,
+      "textures": [
+        "/data/data/com.termux/files/home/what-if/bru3d-blender-engine/assets/vehicles/Textures/colormap.png"
+      ],
+      "bone_shapes": 0,
+      "armatures": 0,
+      "bones": 0,
+      "actions": []
+    }
+  ]
+}

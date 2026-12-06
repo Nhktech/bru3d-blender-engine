@@ -1,0 +1,23 @@
+# Byte-compiled / cache
+__pycache__/
+*.py[cod]
+*.pyo
+.bru3d_cache/
+
+# Blender backups
+*.blend1
+*.blend2
+*.blend@
+
+# Render outputs (keep source + assets only)
+/renders/
+/output/
+*.mp4
+contact_sheet*.png
+verify_engine*.png
+
+# OS / editor noise
+.DS_Store
+.vscode/
+.idea/
+*.swp

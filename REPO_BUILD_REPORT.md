@@ -25,6 +25,7 @@ two headless Blender test suites on this machine:
 | Every API surface | `tests/smoke_api.py` | **PASS** — 9 camera modes, all overlays, GLB actions |
 | Contact-sheet CLI | `render_runner.py --mode contact_sheet` | **PASS** — 541,364-byte PNG |
 | MP4 CLI | `render_runner.py --mode render` | **PASS** — 226,220-byte H.264/ISO MP4 |
+| Fresh public clone | `git clone` + `tests/verify_engine.py` | **PASS** — same 252,485-byte PNG |
 
 The repository is published publicly at
 **https://github.com/Nhktech/bru3d-blender-engine**. GitHub CLI is
@@ -866,6 +867,23 @@ blender -b --factory-startup --python engine/render_runner.py -- \
 * Container magic: `00 00 00 20 66 74 79 70 69 73 6f 6d`
   (`ftypisom`, valid ISO Base Media / MP4)
 
+### 6.4 Fresh public clone verification
+
+The published repository was cloned into a clean directory and the required
+test was rerun from that clone, proving that the pushed tree is self-contained
+and includes every asset:
+
+```bash
+git clone --depth 1 https://github.com/Nhktech/bru3d-blender-engine.git \
+  /data/data/com.termux/files/usr/tmp/opencode/bru3d_clone_test
+cd /data/data/com.termux/files/usr/tmp/opencode/bru3d_clone_test
+blender -b --factory-startup --python tests/verify_engine.py
+```
+
+Result: **exit 0**, `Saved: '/tmp/verify_engine.png'`,
+`[verify] output size=252485 bytes valid_png=True`,
+`[verify] PASS: all core modules executed and one frame rendered`.
+
 ---
 
 ## 7. Kaggle runner
@@ -934,7 +952,7 @@ git commit -m "Build @bru3D toon animation engine with verified CC0 assets"
 * Engine commit: `af02861a65ced7d280ca10d178cf8e43976c01dd`
 * Latest report commit: see `git log -1 --format=%H`
 * Remote: https://github.com/Nhktech/bru3d-blender-engine
-* Public visibility: **yes** (planned `gh repo create ... --public`)
+* Public visibility: **yes**, created with `gh repo create ... --public`
 * `gh auth status`: **logged in as Nhktech**; repository created public and pushed.
 
 Executed publish command:

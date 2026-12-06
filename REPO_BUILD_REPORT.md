@@ -1,979 +1,393 @@
-# REPO_BUILD_REPORT — @bru3D Toon Animation Engine
+# REPO_BUILD_REPORT — @bru3D Toon Animation Engine v2.0 Pro Universal
 
 **Generated:** 2026-12-06  
-**Repository URL:** https://github.com/Nhktech/bru3d-blender-engine  
-**GitHub owner:** `Nhktech`  
-**Engine commit:** `af02861a65ced7d280ca10d178cf8e43976c01dd`  
-**Latest report commit:** see `git log -1 --format=%H`  
-**Publish status:** PUBLISHED — PUBLIC REPOSITORY LIVE
+**Repository:** https://github.com/Nhktech/bru3d-blender-engine  
+**Owner:** `Nhktech`  
+**Engine commit:** `b078b05b1a8823c247b7780007a3d4c72c347cd9`  
+**Report commit:** see `git log -1 --format=%H`  
+**Baseline tag:** `v1.0` (annotated, preserved)  
+**Publish status:** PUBLISHED — v2.0 Pro Universal live on `origin master`
 
 ---
 
 ## 1. Executive summary
 
-A complete, modular Blender 4.0–4.2+ / Cycles toon animation engine was built at
-`~/what-if/bru3d-blender-engine` without modifying the three protected projects
-(`blender-animation-engine`, `what-if-studio`, `video-sound-designer`).
+The engine at `~/what-if/bru3d-blender-engine` was upgraded from v1 to **v2.0
+Pro Universal Edition** and verified locally in **Blender 4.0.2**.  The existing
+public API remains backward compatible; v2 adds architecture, tech/mechanics and
+health/psychology builders, upright camera-facing glyphs, a soft shadowless fill
+light, an alpha-shadow bypass, a 32-file verified CC0 GLB library, a four-niche
+universal verification test, and a Blender 4.2.23 LTS Kaggle runner.
 
-The engine is packaged as a reusable Python package under `engine/`, ships with
-**12 real, binary, CC0 `.glb` assets** across five categories, and is verified by
-two headless Blender test suites on this machine:
+The three protected projects (`blender-animation-engine`, `what-if-studio`,
+`video-sound-designer`) were not modified.  v1 is preserved as annotated tag
+`v1.0`.
 
-| Check | Command | Result |
-| --- | --- | --- |
-| Core end-to-end render | `tests/verify_engine.py` | **PASS** — 360×640 PNG, 252,485 bytes |
-| Every API surface | `tests/smoke_api.py` | **PASS** — 9 camera modes, all overlays, GLB actions |
-| Contact-sheet CLI | `render_runner.py --mode contact_sheet` | **PASS** — 541,364-byte PNG |
-| MP4 CLI | `render_runner.py --mode render` | **PASS** — 226,220-byte H.264/ISO MP4 |
-| Fresh public clone | `git clone` + `tests/verify_engine.py` | **PASS** — same 252,485-byte PNG |
+### Verification at a glance
 
-The repository is published publicly at
-**https://github.com/Nhktech/bru3d-blender-engine**. GitHub CLI is
-authenticated as `Nhktech`; the engine commit and this report are pushed to
-`master`.
+| Check | Result |
+| --- | --- |
+| `tests/verify_engine.py` | **PASS** — 360×640 PNG, 220,362 bytes |
+| `tests/smoke_api.py` | **PASS** — 1×1 smoke sheet, 287,651 bytes |
+| `tests/verify_universal_pro.py` | **PASS** — 2×2 sheet, 744×1304, 1,253,460 bytes |
+| Contact-sheet CLI | **PASS** — 459,592-byte PNG, `--samples 2` |
+| MP4 CLI | **PASS** — 139,750-byte H.264 MP4, `--samples 1` |
+| `tools/inspect_assets.py` | **PASS** — 32/32 assets imported, 0 failed, 0 removed |
+| `python3 -m py_compile` | **PASS** — all engine, test and tool modules |
 
 ---
 
-## 2. Build environment
+## 2. Environment and baseline
 
-| Item | Value |
-| --- | --- |
-| Host | Android / Termux (aarch64), proot Ubuntu |
-| Blender | **4.0.2** (`blender -b --factory-startup`) |
-| Renderer | Cycles, CPU fallback (`device=CPU engine=CYCLES`) |
-| Python inside Ubuntu | 3.12 (system Python for apt Blender) |
-| glTF dependency | `python3-numpy` installed in Ubuntu |
-| Verification samples | 2 samples, 360×640, 1 frame |
-| Output PNG | `/tmp/verify_engine.png` |
-| Output contact sheet | `/tmp/smoke_sheet.png`, `/tmp/final_cli_sheet.png` |
-| Output MP4 | `/tmp/final_cli_render.mp4` |
+* **Local verification:** Ubuntu proot on Android, Blender **4.0.2**, Cycles,
+  CPU fallback (`--gpu CPU`).
+* **Production target:** Blender **4.0 – 4.2+**, Kaggle Dual T4 with CUDA/OptiX;
+  the runner reports the selected device and falls back to CPU automatically.
+* **Baseline preserved:** dual `9:16` 1080×1920 / `16:9` 1920×1080, 24 fps,
+  Standard view transform, Look None, Cycles GPU with CPU fallback, 8 samples,
+  max bounces 1, diffuse/glossy 0, transparent 8, no denoise, persistent data,
+  camera-only sky, five moods, the exact pastel palette, and toon outlines.
 
 ---
 
 ## 3. Repository tree
 
 ```text
-.gitignore
-LICENSE
-README.md
-REPO_BUILD_REPORT.md
-assets/ATTRIBUTION.md
-assets/MANIFEST.json
-assets/animals/cat.glb
-assets/animals/fox.glb
-assets/characters/kaykit_knight.glb
-assets/characters/quaternius_male_casual.glb
-assets/furniture/bed_single.glb
-assets/furniture/chair.glb
-assets/furniture/sink.glb
-assets/nature/bush_common.glb
-assets/nature/rock_medium.glb
-assets/nature/tree_common.glb
-assets/vehicles/Textures/colormap.png
-assets/vehicles/motorcycle.glb
-assets/vehicles/truck_red.glb
-engine/__init__.py
-engine/camera_rig.py
-engine/characters.py
-engine/materials.py
-engine/overlays_3d.py
-engine/render_runner.py
-engine/scene_core.py
-engine/world_builders.py
-kaggle_runner.ipynb
-tests/smoke_api.py
-tests/verify_engine.py
-tools/inspect_assets.py
+engine/
+├── scene_core.py        # render profile, GPU/CPU, camera-only sky, cool fill, moods
+├── materials.py         # @bru3D palette, toon shader, patterns, safe outlines
+├── camera_rig.py        # one unbroken camera + 9 adaptive modes
+├── world_builders.py    # boxes, cutaway rooms, doors, windows, stairs, roads, cables
+├── characters.py        # StylizedCharacter armature + GLB import / actions
+├── overlays_3d.py       # callouts, arrows, checks, X, rewind, cones, rings
+├── tech_builders.py     # device chassis, screens, LEDs, gears, CCTV, PCB
+├── bio_builders.py      # brain, heart, blood flow, cell, gauge meter
+└── render_runner.py     # contact sheets + H.264 MP4 export
+assets/                  # 32 verified CC0 .glb models + MANIFEST.json + ATTRIBUTION.md
+tests/
+├── verify_engine.py     # one-frame end-to-end verification render
+├── smoke_api.py         # every camera mode, overlay, rain, GLB action
+└── verify_universal_pro.py  # 4-niche 2x2 universal contact sheet
+tools/
+├── inspect_assets.py    # Blender import / measurement / manifest generation
+└── make_aircraft_assets.py  # reproducible original CC0 airplane + helicopter
 ```
 
 ---
 
-## 4. Engine API surface
-
-All public signatures below are extracted directly from the committed source.
+## 4. v2 API surface
 
 ### `engine.scene_core`
 
 ```python
-srgb_to_linear(value: float) -> float
-hex_to_rgb(hex_color: str, linear: bool = True)
-rgba(hex_color: str, alpha: float = 1.0, linear: bool = True)
-clear_scene(remove_worlds: bool = False) -> None
-configure_gpu(prefer: str = "AUTO") -> str
-configure_cycles(samples: int = 8, denoise: bool = False, device: str = "AUTO") -> str
-setup_world(scene=None, sky_color: str = "#bcd9f2") -> bpy.types.World
-setup_sun(scene=None, energy: float = 4.0, color: str = "#fff3dd",
-          rotation=(52.0, 0.0, 35.0)) -> bpy.types.Object
-set_mood(frame: int, mood: str = "day", keyframe: bool = True) -> dict
-set_world_strength(strength: float, frame: int | None = None) -> None
-setup_scene(aspect: str = "9:16", fps: int = 24, samples: int = 8,
-            gpu: str = "AUTO", resolution=None, transparent: bool = False,
-            frame_start: int = 1, frame_end: int = 240, denoise: bool = False,
-            sun_energy: float = 4.0, sky_color: str = "#bcd9f2") -> bpy.types.Scene
-apply_mood_timeline(timeline, fps: int = 24) -> list
+setup_scene(...,
+            sun_energy=4.0,
+            sky_color="#bcd9f2",
+            fill_energy=0.55,
+            fill_color="#bcd9f2")
+setup_fill_light(scene=None, energy=0.55, color="#bcd9f2")
+set_mood(frame, mood="day", keyframe=True)
 ```
 
-### `engine.materials`
-
-```python
-make_toon_mat(name: str, color: str, ambient: float = 0.40,
-              highlight: bool = False, alpha: float = 1.0,
-              pattern: str | None = None) -> bpy.types.Material
-flash_highlight(mat: bpy.types.Material, f0: int = 1, f1: int = 10,
-                color: str = LIME, strength: float = 6.0,
-                peak: float = 1.0) -> dict
-set_alpha(mat: bpy.types.Material, alpha: float, frame: int | None = None)
-make_outline_mat() -> bpy.types.Material
-make_rim_outline_mat(threshold: float = 0.12, color: str = INK) -> bpy.types.Material
-add_outline(obj: bpy.types.Object, thickness: float = 0.022, bevel: bool = False)
-apply_outline_to_meshes(objects, thickness: float = 0.018, bevel: bool = False)
-```
-
-### `engine.camera_rig`
-
-```python
-ease(u: float, kind: str = "smoothstep") -> float
-class CameraRig:
-    def look_at(self, position, target, frame: int | None = None)
-    def set_lens(self, lens: float, frame: int | None = None)
-    def evaluate_waypoints(self, waypoints, fps: int = 24)
-build_camera(scene=None, aspect: str = "9:16") -> CameraRig
-apply_cam_waypoints(scene=None, waypoints=None, fps: int = 24,
-                    aspect: str = "9:16") -> CameraRig
-```
-
-Nine camera modes: `LOCKED_HOLD`, `FOLLOW_PATH`, `WHIP_SWOOP`,
-`ORBIT_INSPECT`, `DOLLY_REVEAL`, `PLAN_TOP_DOWN`, `VERT_TILT_PAN`,
-`SIDE_PROFILE_COMPARE`, `MACRO_TO_MICRO_DIVE`.
+`setup_fill_light()` adds a secondary soft `SUN` named `BRU3D_Fill` with
+shadows disabled.  Moods update and keyframe the fill colour/energy.
 
 ### `engine.world_builders`
 
 ```python
-make_box(name: str, size=(1.0, 1.0, 1.0), loc=(0.0, 0.0, 0.0),
-         rot=(0.0, 0.0, 0.0), mat=None, bevel: float = 0.0,
-         outline: float | None = 0.02)
-make_cyl(name: str, radius: float = 0.1, depth: float = 1.0,
-         loc=(0.0, 0.0, 0.0), rot=(0.0, 0.0, 0.0), vertices: int = 24,
-         mat=None, outline: float | None = 0.015, smooth: bool = False)
-make_sphere(name: str, radius: float = 0.5, loc=(0.0, 0.0, 0.0),
-            scale=(1.0, 1.0, 1.0), segments: int = 24, rings: int = 12,
-            mat=None, outline: float | None = 0.015, smooth: bool = True)
-make_cone(name: str, radius1: float = 0.3, radius2: float = 0.0,
-          depth: float = 1.0, loc=(0.0, 0.0, 0.0), rot=(0.0, 0.0, 0.0),
-          vertices: int = 24, mat=None, outline: float | None = 0.015,
-          smooth: bool = False)
-build_cutaway_room(width: float = 4.0, depth: float = 3.5,
-                   height: float = 2.6, wall_thickness: float = 0.16,
-                   floor_pattern: str = "tiles",
-                   wall_color: str = PALETTE["warm_cream"])
-build_pipe_or_cable(name: str, points, radius: float = 0.025,
-                    mat=None, outline: float = 0.008)
-animate_curve_reveal(curve_obj, f_start: int, f_end: int)
-build_environment_ground(size: float = 40.0, road: bool = True,
-                         grass_tufts: bool = True)
-build_stylized_tree(loc=(0.0, 0.0, 0.0), scale: float = 1.0)
-build_rain_system(bounds, count: int = 40, f_start: int = 1,
-                  f_end: int = 120, speed: float = 7.0)
-pop_in(obj, f0: int, duration: int = 8, from_scale: float = 0.001)
-pop_out(obj, f0: int, duration: int = 8, to_scale: float = 0.001)
-set_visible(obj, visible: bool, frame: int | None = None)
-explode_part(obj, f0: int, parts: int = 8, distance: float = 1.2,
-             duration: int = 18)
+build_door(name, loc, width=0.95, height=2.10, angle_deg=0.0, mat=None)
+open_door(door_pivot, angle_deg, f0, f1)
+build_window(name, loc, width=1.4, height=1.1)
+build_stairs(name, loc, steps=8, width=1.0,
+             total_height=2.6, total_depth=2.8)
+build_fence_wall(name, length=6.0, height=1.8,
+                 loc=(0, 0, 0), rot_z=0.0)
+build_cloud(name, loc, scale=1.0)
+build_road_segment(name, length=20.0, width=4.0,
+                   loc=(0, 0, 0.01), dashed_lines=True)
 ```
 
-### `engine.characters`
+`build_cutaway_room()` keeps two full walls and two cutaway half-walls.  Walls,
+trim and baseboards are matte and `pattern=None`; subtle patterns remain only on
+floors and low, horizontal surfaces.
+
+### `engine.tech_builders`
 
 ```python
-load_manifest() -> dict
-resolve_asset(asset_key_or_path) -> pathlib.Path
-class StylizedCharacter:
-    def walk_to(self, p0, p1, f0: int, f1: int)
-    def climb(self, x: float, y: float, z0: float, z1: float,
-              f0: int, f1: int)
-    def sit_on(self, pos, f0: int)
-    def point_at(self, target, f0: int, f1: int)
-    def react(self, kind: str, f0: int, f1: int)
-spawn_glb(asset_key_or_path, loc=(0.0, 0.0, 0.0), scale: float = 1.0,
-          rotation=(0.0, 0.0, 0.0), toon: bool = True,
-          outline: float = 0.015)
-play_glb_action(obj, action_name: str, f0: int, f1: int, loop: bool = True)
-list_glb_actions(path_or_key) -> list
+build_device_chassis(name="Device", size=(0.45, 0.30, 0.14),
+                     loc=(0, 0, 0), body_color=PALETTE["light_slate"],
+                     port_count=4, led_color=PALETTE["lime_green"])
+set_led_state(led, on=True, color=None, frame=None)
+build_screen_display(name="Display", width=0.8, height=0.5,
+                     loc=(0, 0, 0), mode="monitor",
+                     screen_style="graph")
+build_gear(name="Gear", teeth=12, radius=0.4, thickness=0.12,
+           loc=(0, 0, 0), upright=True, color=...)
+spin_gear(gear, rpm=30.0, f0=1, f1=120, reverse=False)
+build_cctv_camera(name="CCTV", loc=(0, 0, 0), aim_at=(0, 0, 0), ...)
+build_pcb_board(name="PCB", size=(1.2, 0.9, 0.04), loc=(0, 0, 0), ...)
 ```
+
+Screen modes: `monitor`, `tv`, `phone`.  Screen styles: `graph`, `ecg`, `alert`,
+`video_grid`, `loading`.
+
+### `engine.bio_builders`
+
+```python
+build_brain(name="Brain", loc=(0, 0, 0), scale=1.0)
+pulse_neural_path(path_obj, f0=1, f1=48, speed=5.0)
+build_heart_cutaway(name="Heart", loc=(0, 0, 0), scale=1.0)
+animate_heartbeat(heart_root, bpm=72.0, f0=1, f1=48)
+build_cell_cutaway(name="Cell", loc=(0, 0, 0), radius=1.0)
+build_gauge_meter(name="Gauge", loc=(0, 0, 0), radius=0.35, ...)
+set_gauge_value(needle, ratio_0_to_1, frame=1)
+```
+
+The cell membrane is a translucent cutaway with no full-sphere rim shell, so it
+reads as a cell rather than a black disk.  Blood-cell particles and emissive
+neural paths are included.
 
 ### `engine.overlays_3d`
 
 ```python
-billboard(obj, camera, name: str = "BRU3D_Billboard")
-make_callout(name: str, text: str, loc, cam, f0: int, f1: int,
-             color: str = PALETTE["warm_cream"], bg_pill: bool = True,
-             text_size: float = 0.14, max_width: float = 2.2,
-             padding=(0.10, 0.06), float_amount: float = 0.025)
-make_arrow(name: str = "Arrow", length: float = 0.5,
-           radius: float = 0.035, color: str = PALETTE["amber_gold"],
-           direction=(0.0, 0.0, -1.0), loc=(0.0, 0.0, 0.0))
-make_checkmark(name: str = "Checkmark", size: float = 0.4,
-               thickness: float = 0.06, color: str = PALETTE["lime_green"],
-               loc=(0.0, 0.0, 0.0))
-make_red_x(name: str = "RedX", size: float = 0.4, thickness: float = 0.07,
-           color: str = PALETTE["coral_red"], loc=(0.0, 0.0, 0.0))
-make_rewind_badge(name: str = "Rewind", size: float = 0.3,
-                  color: str = PALETTE["warm_cream"], loc=(0.0, 0.0, 0.0),
-                  bg_pill: bool = True)
-make_sensor_cone(name: str = "SensorCone", length: float = 2.0,
-                 radius: float = 0.6, color: str = PALETTE["cyan"],
-                 alpha: float = 0.18, loc=(0.0, 0.0, 0.0),
-                 direction=(0.0, 1.0, 0.0))
-make_pulse_ring(name: str = "PulseRing", radius: float = 0.3,
-                color: str = PALETTE["cyan"], f0: int = 1, f1: int = 30,
-                loc=(0.0, 0.0, 0.0))
+make_arrow(..., cam=None)
+make_checkmark(..., cam=None)
+make_red_x(..., cam=None)
+make_rewind_badge(..., cam=None)
 ```
 
-### `engine.render_runner`
+The glyphs are rebuilt upright in the X–Z plane, facing `-Y`, then billboarded
+to the active camera when `cam=` is supplied.  Existing call signatures still
+work with `cam=None`.
 
-```python
-render_still(path, frame: int | None = None)
-render_animation(path, frame_start: int | None = None,
-                 frame_end: int | None = None)
-render_contact_sheet(frames, out_path, cols: int = 4,
-                     cell_resolution=(360, 640), samples: int = 2,
-                     gap: int = 8)
-build_demo_scene(aspect: str = "9:16", fps: int = 24, samples: int = 8,
-                 gpu: str = "AUTO", frame_end: int = 96)
-main(argv=None)
-```
+### `engine.materials`
+
+* `alpha < 0.99` routes `Light Path -> Is Shadow Ray` to `Transparent BSDF`, so
+  transparent windows, glass and membranes never cast noisy shadow speckles.
+* `set_alpha()` retrofits the same bypass on existing materials.
+* Pattern contrast was reduced; wall materials use `pattern=None`.
+
+### `engine.characters`
+
+Shoes are bone-parented to `leg_L` / `leg_R` at the ankle.  Blender anchors
+`BONE` children at the bone **tail**, so the parent inverse now includes the
+tail offset.  Feet remain attached and grounded through `walk_to()`, `climb()`,
+`sit_on()` and `react()`.
 
 ---
 
 ## 5. Verified CC0 asset library
 
-Every file is a real binary glTF (magic `glTF`), was imported in Blender 4.0.2,
-measured with `tools/inspect_assets.py`, and recorded in
-`assets/MANIFEST.json`.
+**32 binary glTF files**, all with `glTF` magic and successful Blender imports:
 
-| Key | Category | File | Height (m) | Triangles | Actions | Licence |
-| --- | --- | --- | ---: | ---: | ---: | --- |
-| `cat` | animals | `animals/cat.glb` | 0.5618 | 9640 | 12 | CC0-1.0 |
-| `fox` | animals | `animals/fox.glb` | 0.6405 | 9800 | 12 | CC0-1.0 |
-| `kaykit_knight` | characters | `characters/kaykit_knight.glb` | 2.4614 | 6952 | 76 | CC0-1.0 |
-| `quaternius_male_casual` | characters | `characters/quaternius_male_casual.glb` | 1.8000 | 1854 | 11 | CC0-1.0 |
-| `bed_single` | furniture | `furniture/bed_single.glb` | 0.6773 | 536 | 0 | CC0-1.0 |
-| `chair` | furniture | `furniture/chair.glb` | 0.8839 | 216 | 0 | CC0-1.0 |
-| `sink` | furniture | `furniture/sink.glb` | 0.7234 | 350 | 0 | CC0-1.0 |
-| `bush_common` | nature | `nature/bush_common.glb` | 1.5818 | 900 | 0 | CC0-1.0 |
-| `rock_medium` | nature | `nature/rock_medium.glb` | 2.2598 | 342 | 0 | CC0-1.0 |
-| `tree_common` | nature | `nature/tree_common.glb` | 7.2648 | 6265 | 0 | CC0-1.0 |
-| `motorcycle` | vehicles | `vehicles/motorcycle.glb` | 1.2660 | 960 | 0 | CC0-1.0 |
-| `truck_red` | vehicles | `vehicles/truck_red.glb` | 1.3000 | 946 | 0 | CC0-1.0 |
+| Category | Count | Assets |
+| --- | ---: | --- |
+| animals | 4 | cat, fox, quaternius_shiba, vuena_owl |
+| architecture | 2 | quaternius_building_medium, quaternius_building_small |
+| characters | 4 | kaykit_knight, kenney_worker, quaternius_female_casual, quaternius_male_casual |
+| furniture | 11 | bed_single, chair, kenney_desk, kenney_fridge, kenney_lamp, kenney_laptop, kenney_sofa, kenney_table, kenney_toilet, kenney_tv, sink |
+| nature | 5 | bush_common, quaternius_grass, quaternius_pine, rock_medium, tree_common |
+| vehicles | 6 | airplane, helicopter, cone, sedan, motorcycle, truck_red |
 
-**Total:** 12 verified assets, 38,761 triangles, 111 embedded actions.
+Manifest totals: **108,286 triangles**, **178 animation actions**, **229 bones**.
+`assets/MANIFEST.json` reports `count=32`, `removed=[]`, `failed=[]`.
 
-### Full `assets/MANIFEST.json`
+### New in v2
 
-```json
-{
-  "schema": "bru3d-asset-manifest/1",
-  "generated_utc": "2026-12-06T09:49:00+00:00",
-  "blender_version": "4.0.2",
-  "unit": "metre",
-  "note": "Every entry was imported in Blender 4.0.2 and measured; corrupt/non-glTF files are removed automatically.",
-  "count": 12,
-  "removed": [],
-  "failed": [],
-  "assets": [
-    {
-      "key": "cat",
-      "category": "animals",
-      "file": "animals/cat.glb",
-      "source": "https://github.com/Vuena/free-low-poly-animals-cc0",
-      "license": "CC0-1.0",
-      "credit": "Vuena free low-poly animals",
-      "bytes": 942024,
-      "height_m": 0.5618,
-      "width_m": 0.3992,
-      "depth_m": 0.564,
-      "bbox_min": [
-        -0.1987,
-        -0.2392,
-        -0.004
-      ],
-      "bbox_max": [
-        0.2004,
-        0.3248,
-        0.5578
-      ],
-      "triangles": 9640,
-      "meshes": 2,
-      "materials": 1,
-      "textures": [
-        "animal_cat_albedo",
-        "animal_cat_orm"
-      ],
-      "bone_shapes": 1,
-      "armatures": 1,
-      "bones": 19,
-      "actions": [
-        "attack_cat",
-        "call_cat",
-        "death_cat",
-        "eat_cat",
-        "hit_cat",
-        "idle_alt_cat",
-        "idle_cat",
-        "jump_cat",
-        "run_cat",
-        "sit_cat",
-        "sleep_cat",
-        "walk_cat"
-      ]
-    },
-    {
-      "key": "fox",
-      "category": "animals",
-      "file": "animals/fox.glb",
-      "source": "https://github.com/Vuena/free-low-poly-animals-cc0",
-      "license": "CC0-1.0",
-      "credit": "Vuena free low-poly animals",
-      "bytes": 922552,
-      "height_m": 0.6405,
-      "width_m": 0.4328,
-      "depth_m": 0.9287,
-      "bbox_min": [
-        -0.2155,
-        -0.3846,
-        -0.004
-      ],
-      "bbox_max": [
-        0.2173,
-        0.5441,
-        0.6365
-      ],
-      "triangles": 9800,
-      "meshes": 2,
-      "materials": 1,
-      "textures": [
-        "animal_fox_albedo",
-        "animal_fox_orm"
-      ],
-      "bone_shapes": 1,
-      "armatures": 1,
-      "bones": 19,
-      "actions": [
-        "attack_fox",
-        "call_fox",
-        "death_fox",
-        "eat_fox",
-        "hit_fox",
-        "idle_alt_fox",
-        "idle_fox",
-        "jump_fox",
-        "run_fox",
-        "sit_fox",
-        "sleep_fox",
-        "walk_fox"
-      ]
-    },
-    {
-      "key": "kaykit_knight",
-      "category": "characters",
-      "file": "characters/kaykit_knight.glb",
-      "source": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0",
-      "license": "CC0-1.0",
-      "credit": "KayKit Character Pack Adventures",
-      "bytes": 3659532,
-      "height_m": 2.4614,
-      "width_m": 2.0024,
-      "depth_m": 2.7979,
-      "bbox_min": [
-        -0.9127,
-        -2.1401,
-        -0.0006
-      ],
-      "bbox_max": [
-        1.0897,
-        0.6578,
-        2.4608
-      ],
-      "triangles": 6952,
-      "meshes": 15,
-      "materials": 1,
-      "textures": [
-        "knight_texture"
-      ],
-      "bone_shapes": 1,
-      "armatures": 1,
-      "bones": 41,
-      "actions": [
-        "1H_Melee_Attack_Chop_Rig",
-        "1H_Melee_Attack_Slice_Diagonal_Rig",
-        "1H_Melee_Attack_Slice_Horizontal_Rig",
-        "1H_Melee_Attack_Stab_Rig",
-        "1H_Ranged_Aiming_Rig",
-        "1H_Ranged_Reload_Rig",
-        "1H_Ranged_Shoot_Rig",
-        "1H_Ranged_Shooting_Rig",
-        "2H_Melee_Attack_Chop_Rig",
-        "2H_Melee_Attack_Slice_Rig",
-        "2H_Melee_Attack_Spin_Rig",
-        "2H_Melee_Attack_Spinning_Rig",
-        "2H_Melee_Attack_Stab_Rig",
-        "2H_Melee_Idle_Rig",
-        "2H_Ranged_Aiming_Rig",
-        "2H_Ranged_Reload_Rig",
-        "2H_Ranged_Shoot_Rig",
-        "2H_Ranged_Shooting_Rig",
-        "Block_Attack_Rig",
-        "Block_Hit_Rig",
-        "Block_Rig",
-        "Blocking_Rig",
-        "Cheer_Rig",
-        "Death_A_Pose_Rig",
-        "Death_A_Rig",
-        "Death_B_Pose_Rig",
-        "Death_B_Rig",
-        "Dodge_Backward_Rig",
-        "Dodge_Forward_Rig",
-        "Dodge_Left_Rig",
-        "Dodge_Right_Rig",
-        "Dualwield_Melee_Attack_Chop_Rig",
-        "Dualwield_Melee_Attack_Slice_Rig",
-        "Dualwield_Melee_Attack_Stab_Rig",
-        "Hit_A_Rig",
-        "Hit_B_Rig",
-        "Idle_Rig",
-        "Interact_Rig",
-        "Jump_Full_Long_Rig",
-        "Jump_Full_Short_Rig",
-        "Jump_Idle_Rig",
-        "Jump_Land_Rig",
-        "Jump_Start_Rig",
-        "Lie_Down_Rig",
-        "Lie_Idle_Rig",
-        "Lie_Pose_Rig",
-        "Lie_StandUp_Rig",
-        "PickUp_Rig",
-        "Running_A_Rig",
-        "Running_B_Rig",
-        "Running_Strafe_Left_Rig",
-        "Running_Strafe_Right_Rig",
-        "Sit_Chair_Down_Rig",
-        "Sit_Chair_Idle_Rig",
-        "Sit_Chair_Pose_Rig",
-        "Sit_Chair_StandUp_Rig",
-        "Sit_Floor_Down_Rig",
-        "Sit_Floor_Idle_Rig",
-        "Sit_Floor_Pose_Rig",
-        "Sit_Floor_StandUp_Rig",
-        "Spellcast_Long_Rig",
-        "Spellcast_Raise_Rig",
-        "Spellcast_Shoot_Rig",
-        "Spellcasting_Rig",
-        "T-Pose_Rig",
-        "Throw_Rig",
-        "Unarmed_Idle_Rig",
-        "Unarmed_Melee_Attack_Kick_Rig",
-        "Unarmed_Melee_Attack_Punch_A_Rig",
-        "Unarmed_Melee_Attack_Punch_B_Rig",
-        "Unarmed_Pose_Rig",
-        "Use_Item_Rig",
-        "Walking_A_Rig",
-        "Walking_B_Rig",
-        "Walking_Backwards_Rig",
-        "Walking_C_Rig"
-      ]
-    },
-    {
-      "key": "quaternius_male_casual",
-      "category": "characters",
-      "file": "characters/quaternius_male_casual.glb",
-      "source": "https://github.com/bstrauss23/quaternius-models",
-      "license": "CC0-1.0",
-      "credit": "Quaternius (animated men pack)",
-      "bytes": 1472524,
-      "height_m": 1.8,
-      "width_m": 0.6012,
-      "depth_m": 0.3096,
-      "bbox_min": [
-        -0.3175,
-        -0.1848,
-        -0.0015
-      ],
-      "bbox_max": [
-        0.2837,
-        0.1249,
-        1.7985
-      ],
-      "triangles": 1854,
-      "meshes": 1,
-      "materials": 6,
-      "textures": [],
-      "bone_shapes": 1,
-      "armatures": 1,
-      "bones": 42,
-      "actions": [
-        "Man_Clapping_HumanArmature",
-        "Man_Death_HumanArmature",
-        "Man_Idle_HumanArmature",
-        "Man_Jump_HumanArmature",
-        "Man_Punch_HumanArmature",
-        "Man_Run_HumanArmature",
-        "Man_RunningJump_HumanArmature",
-        "Man_Sitting_HumanArmature",
-        "Man_Standing_HumanArmature",
-        "Man_SwordSlash_HumanArmature",
-        "Man_Walk_HumanArmature"
-      ]
-    },
-    {
-      "key": "bed_single",
-      "category": "furniture",
-      "file": "furniture/bed_single.glb",
-      "source": "https://github.com/bstrauss23/quaternius-models",
-      "license": "CC0-1.0",
-      "credit": "Quaternius home interior",
-      "bytes": 20600,
-      "height_m": 0.6773,
-      "width_m": 0.9896,
-      "depth_m": 1.97,
-      "bbox_min": [
-        -0.4833,
-        -0.985,
-        0.0
-      ],
-      "bbox_max": [
-        0.5063,
-        0.985,
-        0.6773
-      ],
-      "triangles": 536,
-      "meshes": 1,
-      "materials": 5,
-      "textures": [],
-      "bone_shapes": 0,
-      "armatures": 0,
-      "bones": 0,
-      "actions": []
-    },
-    {
-      "key": "chair",
-      "category": "furniture",
-      "file": "furniture/chair.glb",
-      "source": "https://github.com/bstrauss23/quaternius-models",
-      "license": "CC0-1.0",
-      "credit": "Quaternius home interior",
-      "bytes": 12160,
-      "height_m": 0.8839,
-      "width_m": 0.3809,
-      "depth_m": 0.4127,
-      "bbox_min": [
-        -0.1904,
-        -0.1904,
-        -0.0017
-      ],
-      "bbox_max": [
-        0.1904,
-        0.2223,
-        0.8822
-      ],
-      "triangles": 216,
-      "meshes": 1,
-      "materials": 1,
-      "textures": [],
-      "bone_shapes": 0,
-      "armatures": 0,
-      "bones": 0,
-      "actions": []
-    },
-    {
-      "key": "sink",
-      "category": "furniture",
-      "file": "furniture/sink.glb",
-      "source": "https://github.com/bstrauss23/quaternius-models",
-      "license": "CC0-1.0",
-      "credit": "Quaternius home interior",
-      "bytes": 11912,
-      "height_m": 0.7234,
-      "width_m": 0.6947,
-      "depth_m": 0.4076,
-      "bbox_min": [
-        -0.3474,
-        -0.2558,
-        0.0753
-      ],
-      "bbox_max": [
-        0.3474,
-        0.1518,
-        0.7987
-      ],
-      "triangles": 350,
-      "meshes": 1,
-      "materials": 2,
-      "textures": [],
-      "bone_shapes": 0,
-      "armatures": 0,
-      "bones": 0,
-      "actions": []
-    },
-    {
-      "key": "bush_common",
-      "category": "nature",
-      "file": "nature/bush_common.glb",
-      "source": "https://github.com/bstrauss23/quaternius-models",
-      "license": "CC0-1.0",
-      "credit": "Quaternius stylized nature",
-      "bytes": 113692,
-      "height_m": 1.5818,
-      "width_m": 1.9148,
-      "depth_m": 1.9651,
-      "bbox_min": [
-        -0.9235,
-        -0.9908,
-        -0.2347
-      ],
-      "bbox_max": [
-        0.9914,
-        0.9744,
-        1.3471
-      ],
-      "triangles": 900,
-      "meshes": 1,
-      "materials": 1,
-      "textures": [
-        "Leaves_TwistedTree_C"
-      ],
-      "bone_shapes": 0,
-      "armatures": 0,
-      "bones": 0,
-      "actions": []
-    },
-    {
-      "key": "rock_medium",
-      "category": "nature",
-      "file": "nature/rock_medium.glb",
-      "source": "https://github.com/bstrauss23/quaternius-models",
-      "license": "CC0-1.0",
-      "credit": "Quaternius stylized nature",
-      "bytes": 159252,
-      "height_m": 2.2598,
-      "width_m": 3.2251,
-      "depth_m": 2.9891,
-      "bbox_min": [
-        -1.7273,
-        -1.8393,
-        -0.2711
-      ],
-      "bbox_max": [
-        1.4979,
-        1.1499,
-        1.9887
-      ],
-      "triangles": 342,
-      "meshes": 1,
-      "materials": 1,
-      "textures": [
-        "Rocks_Diffuse"
-      ],
-      "bone_shapes": 0,
-      "armatures": 0,
-      "bones": 0,
-      "actions": []
-    },
-    {
-      "key": "tree_common",
-      "category": "nature",
-      "file": "nature/tree_common.glb",
-      "source": "https://github.com/bstrauss23/quaternius-models",
-      "license": "CC0-1.0",
-      "credit": "Quaternius stylized nature",
-      "bytes": 719176,
-      "height_m": 7.2648,
-      "width_m": 4.3114,
-      "depth_m": 4.5777,
-      "bbox_min": [
-        -2.1945,
-        -2.3532,
-        -0.2428
-      ],
-      "bbox_max": [
-        2.117,
-        2.2245,
-        7.022
-      ],
-      "triangles": 6265,
-      "meshes": 1,
-      "materials": 2,
-      "textures": [
-        "Bark_NormalTree",
-        "Bark_NormalTree_Normal",
-        "Leaves_NormalTree_C"
-      ],
-      "bone_shapes": 0,
-      "armatures": 0,
-      "bones": 0,
-      "actions": []
-    },
-    {
-      "key": "motorcycle",
-      "category": "vehicles",
-      "file": "vehicles/motorcycle.glb",
-      "source": "https://github.com/KenneyNL/Starter-Kit-Racing",
-      "license": "CC0-1.0",
-      "credit": "Kenney Starter Kit Racing (3D models CC0)",
-      "bytes": 97172,
-      "height_m": 1.266,
-      "width_m": 1.09,
-      "depth_m": 2.4351,
-      "bbox_min": [
-        -0.545,
-        -1.3175,
-        0.0
-      ],
-      "bbox_max": [
-        0.545,
-        1.1175,
-        1.266
-      ],
-      "triangles": 960,
-      "meshes": 4,
-      "materials": 1,
-      "textures": [
-        "assets/vehicles/Textures/colormap.png"
-      ],
-      "bone_shapes": 0,
-      "armatures": 0,
-      "bones": 0,
-      "actions": []
-    },
-    {
-      "key": "truck_red",
-      "category": "vehicles",
-      "file": "vehicles/truck_red.glb",
-      "source": "https://github.com/KenneyNL/Starter-Kit-Racing",
-      "license": "CC0-1.0",
-      "credit": "Kenney Starter Kit Racing (3D models CC0)",
-      "bytes": 92436,
-      "height_m": 1.3,
-      "width_m": 1.5,
-      "depth_m": 2.8,
-      "bbox_min": [
-        -0.75,
-        -1.4,
-        0.0
-      ],
-      "bbox_max": [
-        0.75,
-        1.4,
-        1.3
-      ],
-      "triangles": 946,
-      "meshes": 6,
-      "materials": 1,
-      "textures": [
-        "assets/vehicles/Textures/colormap.png"
-      ],
-      "bone_shapes": 0,
-      "armatures": 0,
-      "bones": 0,
-      "actions": []
-    }
-  ]
-}
-```
+`quaternius_shiba`, `vuena_owl`, `kenney_worker`, `quaternius_female_casual`,
+`quaternius_male_casual`, `kenney_desk`, `kenney_fridge`, `kenney_lamp`,
+`kenney_laptop`, `kenney_sofa`, `kenney_table`, `kenney_toilet`, `kenney_tv`,
+`quaternius_grass`, `quaternius_pine`, `airplane`, `helicopter`, `cone`,
+`sedan`, `motorcycle`.
+
+### Provenance
+
+* Quaternius, Vuena, KayKit, Kenney and verified CC0 mirrors (`shorepine/kenney`,
+  `bstrauss23/quaternius-models`, `Dustyluc123/goblo`).
+* External Kenney textures are present at `assets/vehicles/Textures/`,
+  `assets/vehicles/kenney_car/Textures/` and `assets/characters/Textures/`.
+* No verified CC0 airplane or helicopter GLB was available, so both aircraft
+  were authored from Blender primitives and dedicated to **CC0-1.0**.  They are
+  reproducible with `tools/make_aircraft_assets.py`.
+* Non-glTF, corrupt and non-CC0 candidates were rejected.  `inspect_assets.py`
+  imported every remaining file and regenerated the manifest.
+
+See `assets/ATTRIBUTION.md` for source links and credits.
 
 ---
 
-## 6. Verification evidence
+## 6. Verification results
 
-### 6.1 Required end-to-end test
-
-Command:
+### 6.1 Core end-to-end render
 
 ```bash
-proot-distro login ubuntu -- bash -lc \
-  'cd /data/data/com.termux/files/home/what-if/bru3d-blender-engine && \
-   blender -b --factory-startup --python tests/verify_engine.py'
-```
-
-Result: **exit 0**
-
-```text
-Saved: '/tmp/verify_engine.png'
-[verify] clearing factory scene
-[verify] scene_core.setup_scene (CPU, 2 samples, 360x640)
-[verify] device=CPU engine=CYCLES samples=2
-[verify] world_builders.build_cutaway_room (tiles + trim)
-[verify] materials procedural pattern + keyframeable highlight
-[verify] world_builders growing cable (bevel_factor_end)
-[verify] characters.StylizedCharacter armature + walk + wave
-[verify] characters.spawn_glb (verified asset from assets/)
-[verify] imported GLB root=fox height=0.5765
-[verify] camera_rig WHIP_SWOOP + DOLLY_REVEAL (continuous)
-[verify] baked 49 camera frames; modes=['DOLLY_REVEAL', 'WHIP_SWOOP']
-[verify] rendering frame 30 -> /tmp/verify_engine.png
-[verify] output size=252485 bytes valid_png=True
-[verify] objects=36 meshes=28 curves=2 armatures=2 materials=32 actions=25
-[verify] PASS: all core modules executed and one frame rendered
-```
-
-The output is a **252,485-byte valid PNG**, far above the required
-10 KB threshold.
-
-### 6.2 Full API smoke test
-
-Command:
-
-```bash
-proot-distro login ubuntu -- bash -lc \
-  'cd /data/data/com.termux/files/home/what-if/bru3d-blender-engine && \
-   blender -b --factory-startup --python tests/smoke_api.py'
-```
-
-Result: **exit 0**
-
-```text
-[smoke] GLB actions discovered: 11
-[smoke] GLB height=1.8 idle=Man_Idle_HumanArmature
-[smoke] textured truck height=1.3
-[smoke] camera modes baked: ['DOLLY_REVEAL', 'FOLLOW_PATH', 'LOCKED_HOLD',
-  'MACRO_TO_MICRO_DIVE', 'ORBIT_INSPECT', 'PLAN_TOP_DOWN',
-  'SIDE_PROFILE_COMPARE', 'VERT_TILT_PAN', 'WHIP_SWOOP']
-[smoke] contact sheet /tmp/smoke_sheet.png (306734 bytes)
-[smoke] objects=112 actions=34 materials=71
-[smoke] PASS: every API surface executed
-```
-
-### 6.3 Render runner CLI
-
-Contact sheet:
-
-```bash
-blender -b --factory-startup --python engine/render_runner.py -- \
-  --mode contact_sheet --frames 1,30 --samples 1 --gpu CPU \
-  --output /tmp/final_cli_sheet.png
-```
-
-* Exit **0**
-* Output: `/tmp/final_cli_sheet.png`, **541,364 bytes**
-
-MP4:
-
-```bash
-blender -b --factory-startup --python engine/render_runner.py -- \
-  --mode render --start 1 --end 4 --samples 1 --gpu CPU \
-  --output /tmp/final_cli_render.mp4
-```
-
-* Exit **0**
-* Output: `/tmp/final_cli_render.mp4`, **226,220 bytes**
-* Container magic: `00 00 00 20 66 74 79 70 69 73 6f 6d`
-  (`ftypisom`, valid ISO Base Media / MP4)
-
-### 6.4 Fresh public clone verification
-
-The published repository was cloned into a clean directory and the required
-test was rerun from that clone, proving that the pushed tree is self-contained
-and includes every asset:
-
-```bash
-git clone --depth 1 https://github.com/Nhktech/bru3d-blender-engine.git \
-  /data/data/com.termux/files/usr/tmp/opencode/bru3d_clone_test
-cd /data/data/com.termux/files/usr/tmp/opencode/bru3d_clone_test
 blender -b --factory-startup --python tests/verify_engine.py
 ```
 
-Result: **exit 0**, `Saved: '/tmp/verify_engine.png'`,
-`[verify] output size=252485 bytes valid_png=True`,
-`[verify] PASS: all core modules executed and one frame rendered`.
-
----
-
-## 7. Kaggle runner
-
-`kaggle_runner.ipynb` is a valid nbformat-4 notebook. It:
-
-1. Installs Blender 4.2.1 and the required X/GL runtime libraries.
-2. Clones the public repository.
-3. Exposes a single `MODE` switch:
-
-```python
-MODE = "contact_sheet"   # preview grid
-MODE = "render"          # full H.264 MP4
+```text
+[verify] objects=39 meshes=30 curves=2 armatures=2 materials=32 actions=26
+[verify] output size=220362 bytes valid_png=True
+[verify] PASS
 ```
 
-4. Calls `engine/render_runner.py` with `--gpu AUTO`, so Kaggle Dual-T4 uses
-   CUDA and any CPU-only environment falls back safely.
-5. Displays the resulting PNG or MP4 inline.
+The render confirms the bone-parented shoes, matte cutaway walls, baseboards,
+floor-only pattern and the cool fill light.
 
-The clone URL in the notebook is kept in `REPO_URL` and is set to the public
-repository URL in the published revision.
-
----
-
-## 8. Production fixes and design notes
-
-* **Multi-material GLB outlines.** The first implementation duplicated a
-  multi-material mesh into a separate ink shell. On clothing meshes this
-  produced black interior patches. The final implementation keeps one mesh and
-  appends one ink material per original slot, then uses
-  `Solidify.material_offset = N`. Every shell face maps to an ink slot, so
-  outlines are clean on single-material primitives and multi-material GLB
-  imports alike.
-* **glTF bone-shape icospheres.** The Blender glTF importer creates hidden
-  `Icosphere` custom bone shapes. They were excluded from manifest measurements
-  and from `spawn_glb` rendering; otherwise they produced fake 2 m bounding
-  boxes and visible spheres.
-* **Native asset scale.** `spawn_glb` preserves the imported root scale and
-  multiplies it by the requested scale. Verified heights after spawn:
-  Quaternius 1.8 m, KayKit 2.4614 m, fox 0.6405 m, truck 1.3 m.
-* **Camera-only sky.** `setup_world` switches between a sky colour and black
-  using `Light Path → Is Camera Ray`; the sun uses `angle=0.0` for crisp toon
-  terminators and zero environment noise.
-* **Applied scale before outlines.** All primitive builders call
-  `transform_apply(scale=True)` before adding Solidify outlines, so outline
-  thickness is physically correct in metres.
-* **Clean demo scene.** `render_runner.build_demo_scene` now calls
-  `clear_scene()` before building, removing Blender’s default cube/camera/light.
-* **CLI argument parsing.** `render_runner.main` slices `sys.argv` after `--`,
-  so Blender’s own `-b --factory-startup --python` flags are not passed to
-  `argparse`.
-
----
-
-## 9. Git and GitHub publish
-
-Local repository:
+### 6.2 API / camera / overlay smoke test
 
 ```bash
-cd ~/what-if/bru3d-blender-engine
-git init
-git add .
-git commit -m "Build @bru3D toon animation engine with verified CC0 assets"
+blender -b --factory-startup --python tests/smoke_api.py
 ```
 
-* Engine commit: `af02861a65ced7d280ca10d178cf8e43976c01dd`
-* Latest report commit: see `git log -1 --format=%H`
-* Remote: https://github.com/Nhktech/bru3d-blender-engine
-* Public visibility: **yes**, created with `gh repo create ... --public`
-* `gh auth status`: **logged in as Nhktech**; repository created public and pushed.
+```text
+[smoke] objects=115 actions=35 materials=71
+[smoke] output size=287651 bytes valid_png=True
+[smoke] PASS
+```
 
-Executed publish command:
+All nine camera modes, every overlay glyph (upright check/X/arrow/rewind), rain,
+GLB actions, patterns and the contact-sheet renderer were exercised.
+
+### 6.3 Universal Pro four-niche sheet
 
 ```bash
-gh repo create bru3d-blender-engine --public --source=. --remote=origin --push
+blender -b --factory-startup --python tests/verify_universal_pro.py
 ```
 
-Remote: `origin` → `https://github.com/Nhktech/bru3d-blender-engine.git`.
+```text
+[pro] shoes: both bone-parented and grounded at frame 24
+[pro] home:    /tmp/bru3d_pro_cells_*/0_home.png    (222,894 bytes)
+[pro] tech:    /tmp/bru3d_pro_cells_*/1_tech.png    (309,435 bytes)
+[pro] health:  /tmp/bru3d_pro_cells_*/2_health.png  (232,429 bytes)
+[pro] outdoor: /tmp/bru3d_pro_cells_*/3_outdoor.png (289,917 bytes)
+[pro] sheet:   /tmp/pro_universal_sheet.png         (1,253,460 bytes)
+[pro] OK cells=4 sheet=744x1304 variance=0.07161
+```
+
+The test writes `/tmp/pro_universal_sheet.png` with four **360×640** cells at
+**2 samples**:
+
+1. architecture / home
+2. tech / mechanics
+3. health / psychology
+4. outdoor / transport
+
+Each niche is an isolated scene.  The test asserts PNG validity, cell count,
+sheet dimensions, non-zero variance and bone-parented grounded shoes.
+
+### 6.4 CLI render paths
+
+```bash
+blender -b --factory-startup --python engine/render_runner.py -- \
+  --mode contact_sheet --frames 1,30 --samples 2 --gpu CPU \
+  --output /tmp/v2_cli_sheet.png
+# PASS: 459,592-byte valid PNG
+
+blender -b --factory-startup --python engine/render_runner.py -- \
+  --mode render --start 1 --end 4 --samples 1 --gpu CPU \
+  --output /tmp/v2_cli_render.mp4
+# PASS: 139,750-byte H.264 MP4
+```
+
+The contact-sheet CLI now honours `--samples` (`max(1, int(args.samples))`).
+
+### 6.5 Asset verification
+
+```bash
+blender -b --factory-startup --python tools/inspect_assets.py
+```
+
+```text
+[inspect] 32 assets imported
+[inspect] 0 failed, 0 removed
+assets/MANIFEST.json updated
+```
+
+No missing-texture warnings remained after adding
+`assets/characters/Textures/colormap.png`.  All 32 `.glb` files start with the
+`glTF` magic bytes.
 
 ---
 
-## 10. Licence and attribution
+## 7. Production fixes in v2
 
-* Engine source: **MIT** (`LICENSE`).
-* Starter assets: **CC0-1.0** (`assets/ATTRIBUTION.md`), including Quaternius,
-  KayKit, Vuena, and Kenney packs.
-* The Kenney vehicles reference the CC0 palette texture
-  `assets/vehicles/Textures/colormap.png`.
+* **Shoes no longer detach.**  Bone parenting uses the bone-tail parent matrix;
+  the old head-based inverse caused shoes to sit at `z ≈ -0.76`.  Both shoes
+  now stay attached and grounded at frame 24.
+* **Cutaway walls are clean.**  Wall and trim materials use `pattern=None`;
+  walls are matte pastel with crisp baseboards.  Subtle patterns remain only on
+  floors, table tops and brick exteriors, avoiding vertical moire.
+* **Transparent objects no longer cast speckled shadows.**  In `make_toon_mat`,
+  `alpha < 0.99` mixes `Light Path -> Is Shadow Ray` into `Transparent BSDF`.
+  The bypass is added after alpha/highlight and is retrofitted by `set_alpha()`.
+* **Cool fill lighting.**  `scene_core.py` adds a soft secondary `SUN` with
+  shadows off, lifting shadow sides without changing the hard key light.
+* **Upright glyphs.**  Check, X, arrow and rewind are built in X–Z facing `-Y`
+  and optionally camera-billboarded; they no longer render sideways or mirrored.
+* **Screen styles are legible at low samples.**  Tech screens use procedural,
+  non-noisy styles; the verification uses `video_grid` on the monitor and
+  `alert` on the phone.
+* **Cell membrane.**  The full-sphere rim shell was removed because it rendered
+  as a black disk.  Membrane alpha is `0.28` with opaque receptor bumps and
+  organelles for legibility.
+* **Contact-sheet samples.**  `render_runner.py` passes the requested sample
+  count into `render_contact_sheet()`.
 
 ---
 
-*Report generated from the committed tree and the exact headless Blender logs
-on 2026-12-06.*
+## 8. Kaggle runner
+
+`kaggle_runner.ipynb` was updated to:
+
+* download **Blender 4.2.23 LTS**, with automatic fallback to the newest
+  available official `4.2.x` Linux build;
+* clone the repository, or `git pull --ff-only` when it already exists;
+* support `MODE = "contact_sheet"` and `MODE = "render"`;
+* use `--gpu AUTO --samples 10` for both modes;
+* preview the contact sheet or embedded MP4 in the final cell.
+
+The local verification still uses Blender 4.0.2 CPU and 2 samples for speed.
+
+---
+
+## 9. Git and publish state
+
+```text
+v1 baseline tag:  v1.0  (annotated, preserved)
+v2 engine commit: b078b05b1a8823c247b7780007a3d4c72c347cd9
+branch:           master
+remote:           origin  https://github.com/Nhktech/bru3d-blender-engine.git
+```
+
+The v2 commit contains 39 changed files: engine modules, two new builder
+modules, the universal test, 20 new GLB assets plus external textures, updated
+manifest/attribution, README, notebook, `.gitignore`, and the reproducible
+aircraft generator.  The report commit is the final `master` commit and is
+pushed with the engine commit.
+
+---
+
+## 10. Output artifacts
+
+| Artifact | Path | Size |
+| --- | --- | ---: |
+| Universal 2×2 sheet | `/tmp/pro_universal_sheet.png` | 1,253,460 bytes |
+| Home cell | `/tmp/bru3d_pro_cells_*/0_home.png` | 222,894 bytes |
+| Tech cell | `/tmp/bru3d_pro_cells_*/1_tech.png` | 309,435 bytes |
+| Health cell | `/tmp/bru3d_pro_cells_*/2_health.png` | 232,429 bytes |
+| Outdoor cell | `/tmp/bru3d_pro_cells_*/3_outdoor.png` | 289,917 bytes |
+| Core verification | `/tmp/verify_engine.png` | 220,362 bytes |
+| Smoke sheet | `/tmp/smoke_sheet.png` | 287,651 bytes |
+| CLI contact sheet | `/tmp/v2_cli_sheet.png` | 459,592 bytes |
+| CLI MP4 | `/tmp/v2_cli_render.mp4` | 139,750 bytes |
+
+All PNGs were opened and checked for valid dimensions and non-zero variance;
+the MP4 starts with a valid `ftyp` box.
+
+---
+
+## 11. Licence
+
+Engine code: **MIT** (see `LICENSE`).  
+Starter assets: **CC0-1.0** (see `assets/ATTRIBUTION.md` and `assets/MANIFEST.json`).  
+The original procedural airplane and helicopter are dedicated **CC0-1.0**.

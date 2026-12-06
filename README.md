@@ -33,7 +33,7 @@ tests/verify_engine.py # one-frame end-to-end verification render
 import sys
 sys.path.insert(0, "/path/to/bru3d-blender-engine")
 
-from engine.scene_core import setup_scene, set_mood
+from engine.scene_core import clear_scene, setup_scene, set_mood
 from engine.materials import make_toon_mat, flash_highlight, PALETTE
 from engine.world_builders import build_cutaway_room, build_pipe_or_cable, animate_curve_reveal
 from engine.characters import StylizedCharacter, spawn_glb, play_glb_action
@@ -41,6 +41,7 @@ from engine.camera_rig import CameraRig
 from engine.overlays_3d import make_callout
 from engine.render_runner import render_still
 
+clear_scene(remove_worlds=True)  # drop Blender's factory cube/camera/light
 scene = setup_scene(aspect="9:16", fps=24, samples=8, gpu="AUTO")
 set_mood(1, "day")
 
@@ -67,6 +68,10 @@ rig.evaluate_waypoints([
 
 render_still("/tmp/still.png", frame=30)
 ```
+
+> `render_runner.build_demo_scene()` clears the factory scene automatically.
+> In your own scripts, call `clear_scene(remove_worlds=True)` when starting
+> from Blender's default cube/camera/light.
 
 Run any scene inside Blender headless:
 

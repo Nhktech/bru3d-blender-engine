@@ -3,7 +3,8 @@
 **Generated:** 2026-12-06  
 **Repository URL:** https://github.com/Nhktech/bru3d-blender-engine  
 **GitHub owner:** `Nhktech`  
-**Commit:** `af02861a65ced7d280ca10d178cf8e43976c01dd`  
+**Engine commit:** `af02861a65ced7d280ca10d178cf8e43976c01dd`  
+**Latest report commit:** see `git log -1 --format=%H`  
 **Publish status:** PUBLISHED — PUBLIC REPOSITORY LIVE
 
 ---
@@ -930,7 +931,8 @@ git add .
 git commit -m "Build @bru3D toon animation engine with verified CC0 assets"
 ```
 
-* Local commit: `af02861a65ced7d280ca10d178cf8e43976c01dd`
+* Engine commit: `af02861a65ced7d280ca10d178cf8e43976c01dd`
+* Latest report commit: see `git log -1 --format=%H`
 * Remote: https://github.com/Nhktech/bru3d-blender-engine
 * Public visibility: **yes** (planned `gh repo create ... --public`)
 * `gh auth status`: **logged in as Nhktech**; repository created public and pushed.

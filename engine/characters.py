@@ -17,7 +17,7 @@ import math
 from pathlib import Path
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 from .materials import PALETTE, add_outline, make_toon_mat
 from .scene_core import hex_to_rgb
@@ -141,14 +141,17 @@ class StylizedCharacter:
         arm_r.tail = (-0.23 * s, 0.0, 0.99 * s)
         arm_r.parent = torso
 
+        # The lower-leg bone reaches all the way to the ankle (z = 0.14 m).
+        # Keeping the ankle here (instead of mid-shin) is what lets the shoe
+        # ride the end of the leg during every pose.
         leg_l = bones.new("leg_L")
         leg_l.head = (0.10 * s, 0.0, 0.92 * s)
-        leg_l.tail = (0.10 * s, 0.0, 0.42 * s)
+        leg_l.tail = (0.10 * s, 0.0, 0.14 * s)
         leg_l.parent = hips
 
         leg_r = bones.new("leg_R")
         leg_r.head = (-0.10 * s, 0.0, 0.92 * s)
-        leg_r.tail = (-0.10 * s, 0.0, 0.42 * s)
+        leg_r.tail = (-0.10 * s, 0.0, 0.14 * s)
         leg_r.parent = hips
 
         bpy.ops.object.mode_set(mode="OBJECT")
@@ -163,6 +166,43 @@ class StylizedCharacter:
         modifier.object = self.armature
         obj.parent = self.armature
         obj.matrix_parent_inverse = self.armature.matrix_world.inverted()
+        add_outline(obj, thickness=0.014 * self.scale)
+        self.parts.append(obj)
+        return obj
+
+    def _shoe(self, name, size, loc, color, bone, bevel=0.0):
+        """Create a shoe object parented directly to ``bone``.
+
+        Bone-parenting keeps the shoe rigidly attached to the *ankle end* of
+        the lower leg.  A skinned shoe (the old v1 behaviour) inherited the
+        bone's rotation around the hip and could read as detached when the
+        leg was shortened by the pose; direct bone parenting preserves the
+        local ankle offset for walk / climb / sit / react.
+        """
+        from .world_builders import make_box
+        mat = make_toon_mat(f"{self.name}_{name}_Mat", color, ambient=0.4)
+        obj = make_box(f"{self.name}_{name}", size, loc, mat=mat,
+                       bevel=bevel, outline=None)
+
+        obj.parent = self.armature
+        obj.parent_type = "BONE"
+        obj.parent_bone = bone
+        pose_bone = self.armature.pose.bones.get(bone)
+        if pose_bone is not None:
+            # Blender's ``BONE`` parenting anchors children at the bone
+            # *tail*, not the head.  Cancel that parent matrix so the shoe
+            # keeps its authored world-space ankle offset.
+            parent_matrix = (
+                self.armature.matrix_world
+                @ pose_bone.matrix
+                @ Matrix.Translation((0.0, pose_bone.length, 0.0))
+            )
+            obj.matrix_parent_inverse = parent_matrix.inverted()
+            ankle_world = self.armature.matrix_world @ pose_bone.tail
+            obj["bru3d_ankle_offset"] = tuple(
+                round(v, 5) for v in (obj.matrix_world.translation - ankle_world)
+            )
+        obj["bru3d_shoe"] = bone
         add_outline(obj, thickness=0.014 * self.scale)
         self.parts.append(obj)
         return obj
@@ -213,12 +253,15 @@ class StylizedCharacter:
                               self.colors["skin"], bone)
 
         for side, bone in ((1.0, "leg_L"), (-1.0, "leg_R")):
-            self._mesh_cyl(f"Leg_{bone}", 0.068 * s, 0.46 * s,
-                           (side * 0.10 * s, 0.0, 0.69 * s),
+            # Full-length trouser leg: hip (0.92 m) down to the ankle
+            # (0.12 m), so the shoe at ground level is never visually adrift.
+            self._mesh_cyl(f"Leg_{bone}", 0.068 * s, 0.80 * s,
+                           (side * 0.10 * s, 0.0, 0.52 * s),
                            self.colors["pants"], bone)
-            self._mesh_box(f"Foot_{bone}", (0.14 * s, 0.24 * s, 0.10 * s),
-                           (side * 0.10 * s, -0.05 * s, 0.05 * s),
-                           self.colors["boots"], bone, bevel=0.03 * s)
+            # Bottom face sits exactly on z = 0.0 in the rest pose.
+            self._shoe(f"Foot_{bone}", (0.14 * s, 0.24 * s, 0.11 * s),
+                       (side * 0.10 * s, -0.05 * s, 0.055 * s),
+                       self.colors["boots"], bone, bevel=0.03 * s)
 
         if visor:
             visor_mat = make_toon_mat(f"{self.name}_Visor_Mat",

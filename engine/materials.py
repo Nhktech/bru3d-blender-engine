@@ -115,18 +115,21 @@ def _build_pattern(nodes, links, pattern: str, base_rgb):
             _set(brick, "Brick Width", 0.5)
             _set(brick, "Row Height", 0.5)
             _set(brick, "Bias", 0.0)
-            color_a = _scale_rgb(base_rgb, 0.88)
-            color_b = _scale_rgb(base_rgb, 1.04)
-            mortar = _darken(base_rgb, 0.42)
+            # Low-contrast floor tiles: readable up close, but far too
+            # subtle to alias into moire stripes at 360x640.
+            color_a = _scale_rgb(base_rgb, 0.94)
+            color_b = _scale_rgb(base_rgb, 1.02)
+            mortar = _darken(base_rgb, 0.68)
         else:
             _set(brick, "Scale", 4.0)
             _set(brick, "Mortar Size", 0.05)
             _set(brick, "Brick Width", 0.62)
             _set(brick, "Row Height", 0.28)
             _set(brick, "Bias", 0.0)
-            color_a = _scale_rgb(base_rgb, 0.78)
-            color_b = _scale_rgb(base_rgb, 1.06)
-            mortar = _lighten(base_rgb, 0.28)
+            # Brick exteriors get a little more character than interiors.
+            color_a = _scale_rgb(base_rgb, 0.82)
+            color_b = _scale_rgb(base_rgb, 1.04)
+            mortar = _lighten(base_rgb, 0.18)
         brick.inputs["Color1"].default_value = (*color_a, 1.0)
         brick.inputs["Color2"].default_value = (*color_b, 1.0)
         brick.inputs["Mortar"].default_value = (*mortar, 1.0)
@@ -152,9 +155,9 @@ def _build_pattern(nodes, links, pattern: str, base_rgb):
         ramp.name = "PAT_WOOD_Ramp"
         ramp.location = (-480, 40)
         ramp.color_ramp.elements[0].position = 0.18
-        ramp.color_ramp.elements[0].color = (*_darken(base_rgb, 0.42), 1.0)
+        ramp.color_ramp.elements[0].color = (*_darken(base_rgb, 0.55), 1.0)
         ramp.color_ramp.elements[1].position = 0.72
-        ramp.color_ramp.elements[1].color = (*_lighten(base_rgb, 0.18), 1.0)
+        ramp.color_ramp.elements[1].color = (*_lighten(base_rgb, 0.12), 1.0)
 
         links.new(texcoord.outputs["Object"], wave.inputs["Vector"])
         links.new(wave.outputs["Fac"], ramp.inputs["Fac"])
@@ -265,7 +268,7 @@ def make_toon_mat(name: str, color: str, ambient: float = 0.40,
         pattern_color, pattern_height = _build_pattern(nodes, links, pattern, base_rgb)
         links.new(pattern_color, color_socket)
         links.new(pattern_color, emission_color_socket)
-        strength = 0.18 if pattern in ("tiles", "brick") else 0.10
+        strength = 0.08 if pattern in ("tiles", "brick") else 0.06
         bump_socket = _add_bump(nodes, links, pattern_height, strength)
 
     mix = nodes.new("ShaderNodeMixShader")
@@ -279,8 +282,9 @@ def make_toon_mat(name: str, color: str, ambient: float = 0.40,
         links.new(bump_socket, toon.inputs["Normal"])
 
     last = mix.outputs["Shader"]
+    transparent = None
 
-    if alpha < 1.0:
+    if alpha < 0.99:
         transparent = nodes.new("ShaderNodeBsdfTransparent")
         transparent.name = "ALPHA_TRANSPARENT"
         transparent.location = (430, -200)
@@ -311,6 +315,26 @@ def make_toon_mat(name: str, color: str, ambient: float = 0.40,
         links.new(hl_em.outputs["Emission"], hl_mix.inputs[2])
         last = hl_mix.outputs["Shader"]
 
+    # Transparent surfaces must not cast shadow-ray speckles onto themselves
+    # or the floor.  The final mix makes every shadow ray see a completely
+    # transparent BSDF, while camera / reflection rays keep the alpha blend.
+    # This is deliberately the *last* node so highlights cannot re-introduce
+    # noisy shadow energy.
+    if alpha < 0.99:
+        shadow_path = nodes.new("ShaderNodeLightPath")
+        shadow_path.name = "ALPHA_LIGHT_PATH"
+        shadow_path.location = (620, -320)
+        shadow_mix = nodes.new("ShaderNodeMixShader")
+        shadow_mix.name = "SHADOW_ALPHA_MIX"
+        shadow_mix.label = "No Shadow Speckles"
+        shadow_mix.location = (760, 0)
+        # Fac=1 on shadow rays selects the transparent BSDF (input 2).
+        links.new(shadow_path.outputs["Is Shadow Ray"], shadow_mix.inputs["Fac"])
+        links.new(last, shadow_mix.inputs[1])
+        links.new(transparent.outputs["BSDF"], shadow_mix.inputs[2])
+        last = shadow_mix.outputs["Shader"]
+        mat["bru3d_shadowless_alpha"] = True
+
     links.new(last, output.inputs["Surface"])
     return mat
 
@@ -322,6 +346,7 @@ def make_toon_mat(name: str, color: str, ambient: float = 0.40,
 def _ensure_highlight(mat: bpy.types.Material):
     """Add HL_EM / HL_MIX nodes to an existing toon material if missing."""
     nodes = mat.node_tree.nodes
+    links = mat.node_tree.links
     hl_em = nodes.get("HL_EM")
     hl_mix = nodes.get("HL_MIX")
     if hl_em is not None and hl_mix is not None:
@@ -340,13 +365,19 @@ def _ensure_highlight(mat: bpy.types.Material):
     hl_mix.label = "Highlight Mix"
     hl_mix.location = (580, 120)
     _set(hl_mix, "Fac", 0.0)
-    if output is not None:
-        surface_link = output.inputs["Surface"].links
+
+    # Keep the alpha shadow mix at the very end of the chain.  Inserting the
+    # highlight before it means shadow rays still bypass the whole surface.
+    shadow = nodes.get("SHADOW_ALPHA_MIX")
+    target = shadow.inputs[1] if shadow is not None else (
+        output.inputs["Surface"] if output is not None else None
+    )
+    if target is not None:
+        surface_link = target.links
         if surface_link:
-            source = surface_link[0].from_socket
-            mat.node_tree.links.new(source, hl_mix.inputs[1])
-        mat.node_tree.links.new(hl_mix.outputs["Shader"], output.inputs["Surface"])
-    mat.node_tree.links.new(hl_em.outputs["Emission"], hl_mix.inputs[2])
+            links.new(surface_link[0].from_socket, hl_mix.inputs[1])
+        links.new(hl_mix.outputs["Shader"], target)
+    links.new(hl_em.outputs["Emission"], hl_mix.inputs[2])
     return hl_em, hl_mix
 
 
@@ -374,14 +405,89 @@ def flash_highlight(mat: bpy.types.Material, f0: int = 1, f1: int = 10,
 
 
 def set_alpha(mat: bpy.types.Material, alpha: float, frame: int | None = None):
-    """Drive Cutaway / X-Ray transparency (optionally keyframed)."""
-    mix = mat.node_tree.nodes.get("ALPHA_MIX")
-    if mix is None:
+    """Drive Cutaway / X-Ray transparency (optionally keyframed).
+
+    The helper can also retrofit transparency onto an opaque ``make_toon_mat``
+    material.  Whenever the value drops below 0.99 the final shadow-ray bypass
+    is installed, so glass, water, cutaway shells and cell membranes never
+    produce noisy shadow speckles.
+    """
+    if not mat.use_nodes or mat.node_tree is None:
         return None
-    mix.inputs["Fac"].default_value = float(alpha)
+    nodes = mat.node_tree.nodes
+    links = mat.node_tree.links
+    output = nodes.get("OUT")
+    if output is None:
+        return None
+
+    alpha = float(alpha)
+    shadow = nodes.get("SHADOW_ALPHA_MIX")
+    transparent = nodes.get("ALPHA_TRANSPARENT")
+    mix = nodes.get("ALPHA_MIX")
+
+    if mix is None:
+        # Insert the alpha blend immediately before the output (or before an
+        # existing shadow bypass, if one was somehow left behind).
+        target = shadow.inputs[1] if shadow is not None else output.inputs["Surface"]
+        source_links = target.links
+        source = source_links[0].from_socket if source_links else None
+
+        transparent = nodes.new("ShaderNodeBsdfTransparent")
+        transparent.name = "ALPHA_TRANSPARENT"
+        transparent.location = (430, -200)
+        mix = nodes.new("ShaderNodeMixShader")
+        mix.name = "ALPHA_MIX"
+        mix.label = "Cutaway / X-Ray"
+        mix.location = (580, 0)
+        links.new(transparent.outputs["BSDF"], mix.inputs[1])
+        if source is not None:
+            links.new(source, mix.inputs[2])
+        links.new(mix.outputs["Shader"], target)
+        _ensure_alpha_mode(mat)
+
+    mix.inputs["Fac"].default_value = alpha
     if frame is not None:
         mix.inputs["Fac"].keyframe_insert("default_value", frame=frame)
-    mat["bru3d_alpha"] = float(alpha)
+    mat["bru3d_alpha"] = alpha
+
+    # Ensure / remove the final shadow bypass to match the current alpha.
+    shadow = nodes.get("SHADOW_ALPHA_MIX")
+    if alpha < 0.99 and shadow is None:
+        if transparent is None:
+            transparent = nodes.get("ALPHA_TRANSPARENT")
+        if transparent is None:
+            transparent = nodes.new("ShaderNodeBsdfTransparent")
+            transparent.name = "ALPHA_TRANSPARENT"
+            transparent.location = (430, -200)
+            links.new(transparent.outputs["BSDF"], mix.inputs[1])
+
+        target = output.inputs["Surface"]
+        source_links = target.links
+        source = source_links[0].from_socket if source_links else None
+
+        shadow_path = nodes.new("ShaderNodeLightPath")
+        shadow_path.name = "ALPHA_LIGHT_PATH"
+        shadow_path.location = (620, -320)
+        shadow = nodes.new("ShaderNodeMixShader")
+        shadow.name = "SHADOW_ALPHA_MIX"
+        shadow.label = "No Shadow Speckles"
+        shadow.location = (760, 0)
+        links.new(shadow_path.outputs["Is Shadow Ray"], shadow.inputs["Fac"])
+        if source is not None:
+            links.new(source, shadow.inputs[1])
+        links.new(transparent.outputs["BSDF"], shadow.inputs[2])
+        links.new(shadow.outputs["Shader"], target)
+        mat["bru3d_shadowless_alpha"] = True
+    elif alpha >= 0.99 and shadow is not None:
+        source_links = shadow.inputs[1].links
+        if source_links:
+            links.new(source_links[0].from_socket, output.inputs["Surface"])
+        nodes.remove(shadow)
+        leftover = nodes.get("ALPHA_LIGHT_PATH")
+        if leftover is not None:
+            nodes.remove(leftover)
+        mat["bru3d_shadowless_alpha"] = False
+
     return mix
 
 

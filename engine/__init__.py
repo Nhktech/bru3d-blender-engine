@@ -6,16 +6,18 @@ Import inside Blender::
     from engine import world_builders, characters, overlays_3d, render_runner
 """
 
-__version__ = "1.0.0"
+__version__ = "2.0.0"
 __author__ = "@bru3D"
 
 from . import (  # noqa: F401
+    bio_builders,
     camera_rig,
     characters,
     materials,
     overlays_3d,
     render_runner,
     scene_core,
+    tech_builders,
     world_builders,
 )
 
@@ -26,5 +28,7 @@ __all__ = [
     "world_builders",
     "characters",
     "overlays_3d",
+    "tech_builders",
+    "bio_builders",
     "render_runner",
 ]

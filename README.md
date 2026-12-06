@@ -9,16 +9,42 @@ library, and a Kaggle-ready render runner.
 
 ```
 engine/
-├── scene_core.py      # render profile, GPU/CPU, camera-only sky, mood timeline
+├── scene_core.py      # render profile, GPU/CPU, camera-only sky, cool fill, moods
 ├── materials.py       # @bru3D palette, toon shader, patterns, safe outlines
 ├── camera_rig.py      # one unbroken camera + 9 adaptive modes
-├── world_builders.py  # boxes, cytoons, cutaway rooms, cables, rain, trees
+├── world_builders.py  # boxes, cutaway rooms, doors, windows, stairs, roads, cables
 ├── characters.py      # StylizedCharacter armature + GLB import / actions
 ├── overlays_3d.py     # pill callouts, arrows, checks, X, rewind, cones, rings
+├── tech_builders.py   # device chassis, screens, LEDs, gears, CCTV, PCB
+├── bio_builders.py    # brain, heart, blood flow, cell, gauge meter
 └── render_runner.py   # contact sheets + H.264 MP4 export
-assets/                # 12 verified CC0 .glb models + MANIFEST.json
-tests/verify_engine.py # one-frame end-to-end verification render
+assets/                # 32 verified CC0 .glb models + MANIFEST.json
+tests/
+├── verify_engine.py   # one-frame end-to-end verification render
+├── smoke_api.py       # every camera mode, overlay, rain, GLB action
+└── verify_universal_pro.py  # 4-niche 2x2 universal contact sheet
 ```
+
+## v2 Pro Universal additions
+
+* **Architecture:** `build_door`, `open_door`, `build_window`, `build_stairs`,
+  `build_fence_wall`, `build_cloud`, `build_road_segment`.
+* **Tech / mechanics:** `build_device_chassis`, `set_led_state`,
+  `build_screen_display` (monitor/phone; graph/ecg/alert/video_grid/loading),
+  `build_gear`, `spin_gear`, `build_cctv_camera`, `build_pcb_board`.
+* **Health / psychology:** `build_brain` + `pulse_neural_path`,
+  `build_heart_cutaway` + `animate_heartbeat`, blood-cell flow,
+  `build_cell_cutaway`, `build_gauge_meter`, `set_gauge_value`.
+* **Cleaner presentation:** cutaway walls are matte and pattern-free; floors,
+  table tops and brick exteriors keep subtle low-contrast detail. A soft,
+  shadowless cool fill sun lifts the shadow side. Transparent surfaces route
+  shadow rays to `Transparent BSDF`, so windows, glass and cell membranes never
+  leave noisy black speckles.
+* **Upright glyphs:** `make_checkmark`, `make_red_x`, `make_arrow` and
+  `make_rewind_badge` accept `cam=` and are rebuilt in the X-Z plane, facing
+  `-Y`, then billboarded to the active camera.
+* **Character shoes:** shoes are bone-parented to `leg_L` / `leg_R` at the
+  ankle and stay attached through `walk_to`, `climb`, `sit_on` and `react`.
 
 ## Requirements
 
@@ -86,11 +112,12 @@ blender -b --factory-startup --python my_scene.py
 | Signature | Purpose |
 | --- | --- |
 | `hex_to_rgb(hex_color, linear=True)` | sRGB hex → Blender linear RGB |
-| `setup_scene(aspect="9:16", fps=24, samples=8, gpu="AUTO", resolution=None, transparent=False, frame_start=1, frame_end=240, denoise=False, sun_energy=4.0, sky_color="#bcd9f2")` | Configure the full Cycles toon scene |
+| `setup_scene(aspect="9:16", fps=24, samples=8, gpu="AUTO", resolution=None, transparent=False, frame_start=1, frame_end=240, denoise=False, sun_energy=4.0, sky_color="#bcd9f2", fill_energy=0.55, fill_color="#bcd9f2")` | Configure the full Cycles toon scene and shadowless cool fill |
 | `configure_gpu(prefer="AUTO") -> str` | CUDA/OptiX/HIP/Metal/oneAPI with CPU fallback |
 | `configure_cycles(samples=8, denoise=False, device="AUTO") -> str` | 1 bounce, 0 diffuse/glossy, 8 transparent |
 | `setup_world(scene=None, sky_color="#bcd9f2")` | Camera-only sky (Light Path) |
 | `setup_sun(scene=None, energy=4.0, color="#fff3dd", rotation=(52,0,35))` | Hard `angle=0.0` sun |
+| `setup_fill_light(scene=None, energy=0.55, color="#bcd9f2")` | Soft shadowless fill sun |
 | `set_mood(frame, mood="day", keyframe=True)` | `day`, `storm`, `night`, `alert`, `warm` |
 | `set_world_strength(strength, frame=None)` | Fade the sky |
 | `clear_scene(remove_worlds=False)` | Clean factory scene |
@@ -138,6 +165,13 @@ make_cone(name, radius1=0.3, radius2=0.0, depth=1.0, loc=(0,0,0), rot=(0,0,0), v
 
 build_cutaway_room(width=4.0, depth=3.5, height=2.6, wall_thickness=0.16,
                    floor_pattern="tiles", wall_color="#e8dfc8")
+build_door(name, loc, width=0.95, height=2.10, angle_deg=0.0, mat=None)
+open_door(door_pivot, angle_deg, f0, f1)
+build_window(name, loc, width=1.4, height=1.1)
+build_stairs(name, loc, steps=8, width=1.0, total_height=2.6, total_depth=2.8)
+build_fence_wall(name, length=6.0, height=1.8, loc=(0,0,0), rot_z=0.0)
+build_cloud(name, loc, scale=1.0)
+build_road_segment(name, length=20.0, width=4.0, loc=(0,0,0.01), dashed_lines=True)
 build_pipe_or_cable(name, points, radius=0.025, mat=None, outline=0.008)
 animate_curve_reveal(curve_obj, f_start, f_end)
 build_environment_ground(size=40, road=True, grass_tufts=True)
@@ -183,13 +217,13 @@ make_callout(name, text, loc, cam, f0, f1, color="#e8dfc8", bg_pill=True,
              text_size=0.14, max_width=2.2, padding=(0.10,0.06),
              float_amount=0.025)
 make_arrow(name="Arrow", length=0.5, radius=0.035, color="#f2b632",
-           direction=(0,0,-1), loc=(0,0,0))
+           direction=(0,0,-1), loc=(0,0,0), cam=None)
 make_checkmark(name="Checkmark", size=0.4, thickness=0.06,
-               color="#4ade80", loc=(0,0,0))
+               color="#4ade80", loc=(0,0,0), cam=None)
 make_red_x(name="RedX", size=0.4, thickness=0.07,
-           color="#e64833", loc=(0,0,0))
+           color="#e64833", loc=(0,0,0), cam=None)
 make_rewind_badge(name="Rewind", size=0.3, color="#e8dfc8",
-                  loc=(0,0,0), bg_pill=True)
+                  loc=(0,0,0), bg_pill=True, cam=None)
 make_sensor_cone(name="SensorCone", length=2.0, radius=0.6,
                  color="#38bdf8", alpha=0.18, loc=(0,0,0),
                  direction=(0,1,0))
@@ -199,7 +233,44 @@ billboard(obj, camera, name="BRU3D_Billboard")
 ```
 
 Callouts use real text converted to mesh on a bevelled ink pill, with a
-`COPY_ROTATION` constraint toward the camera.
+`COPY_ROTATION` constraint toward the camera.  The check/X/arrow/rewind
+helpers are upright X-Z glyphs facing `-Y`; passing `cam=` adds camera
+billboarding without changing the original public signatures.
+
+### `engine.tech_builders`
+
+```python
+build_device_chassis(name="Device", size=(0.45,0.30,0.14), loc=(0,0,0),
+                     body_color=PALETTE["light_slate"], port_count=4,
+                     led_color=PALETTE["lime_green"])
+set_led_state(led, on=True, color=None, frame=None)
+build_screen_display(name="Display", width=0.8, height=0.5, loc=(0,0,0),
+                     mode="monitor", screen_style="graph")
+build_gear(name="Gear", teeth=12, radius=0.4, thickness=0.12,
+           loc=(0,0,0), upright=True, color=...)
+spin_gear(gear, rpm=30.0, f0=1, f1=120, reverse=False)
+build_cctv_camera(name="CCTV", loc=(0,0,0), aim_at=(0,0,0), ...)
+build_pcb_board(name="PCB", size=(1.2,0.9,0.04), loc=(0,0,0), ...)
+```
+
+Screen modes are `"monitor"`, `"tv"` and `"phone"`; styles are `"graph"`,
+`"ecg"`, `"alert"`, `"video_grid"` and `"loading"`.
+
+### `engine.bio_builders`
+
+```python
+build_brain(name="Brain", loc=(0,0,0), scale=1.0)
+pulse_neural_path(path_obj, f0=1, f1=48, speed=5.0)
+build_heart_cutaway(name="Heart", loc=(0,0,0), scale=1.0)
+animate_heartbeat(heart_root, bpm=72.0, f0=1, f1=48)
+build_cell_cutaway(name="Cell", loc=(0,0,0), radius=1.0)
+build_gauge_meter(name="Gauge", loc=(0,0,0), radius=0.35, ...)
+set_gauge_value(needle, ratio_0_to_1, frame=1)
+```
+
+Blood-cell particles, translucent membranes and emissive neural paths are
+included.  Transparent membranes use the same shadow-ray bypass as windows,
+so they do not speckle at low sample counts.
 
 ### `engine.render_runner`
 
@@ -225,9 +296,12 @@ blender -b --factory-startup --python engine/render_runner.py -- \
 ## Verified CC0 asset library
 
 `assets/MANIFEST.json` is generated by `tools/inspect_assets.py`; every file
-was imported in Blender 4.0.2 and measured. Twelve models across five
-categories (characters, animals, nature, furniture, vehicles) are included.
-See `assets/ATTRIBUTION.md` for source links and CC0 credits.
+was imported in Blender 4.0.2 and measured. Thirty-two models across six
+categories (characters, animals, nature, furniture, architecture, vehicles)
+are included, plus self-contained original CC0 airplane and helicopter GLBs.
+See `assets/ATTRIBUTION.md` for source links and CC0 credits. The original
+airplane and helicopter can be regenerated with
+`tools/make_aircraft_assets.py`.
 
 ```bash
 blender -b --factory-startup --python tools/inspect_assets.py
@@ -241,18 +315,23 @@ blender -b --factory-startup --python tests/verify_engine.py
 
 # every camera mode, overlay glyph, rain, GLB action, contact sheet
 blender -b --factory-startup --python tests/smoke_api.py
+
+# v2 four-niche 2x2 contact sheet @ 2 samples -> /tmp/pro_universal_sheet.png
+blender -b --factory-startup --python tests/verify_universal_pro.py
 ```
 
 ## Kaggle
 
 Open `kaggle_runner.ipynb`, enable a GPU accelerator (Dual T4), and run the
-cells. The notebook installs Blender 4.2, clones this repository, then switches
-between:
+cells. The notebook installs **Blender 4.2.23 LTS** (falling back to the latest
+4.2.x Linux build), clones or pulls this repository, then switches between:
 
 ```python
-MODE = "contact_sheet"   # 8 key frames -> clean preview grid
+MODE = "contact_sheet"   # key frames -> clean preview grid
 MODE = "render"          # full H.264 MP4 on CUDA
 ```
+
+Both modes use `--gpu AUTO --samples 10`.
 
 ## Licence
 

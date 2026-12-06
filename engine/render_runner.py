@@ -257,7 +257,7 @@ def main(argv=None):
         output = args.output or "bru3d_contact_sheet.png"
         result = render_contact_sheet(frames, output, cols=4,
                                       cell_resolution=(360, 640),
-                                      samples=2)
+                                      samples=max(1, int(args.samples)))
         print(f"[bru3D] contact sheet written: {result}")
     else:
         output = args.output or "bru3d_render.mp4"

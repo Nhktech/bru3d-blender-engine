@@ -35,15 +35,26 @@ def _emission_mat(name: str, color: str, strength: float = 1.2,
     emission.location = (60, 0)
     emission.inputs["Color"].default_value = (*hex_to_rgb(color), 1.0)
     emission.inputs["Strength"].default_value = strength
-    if alpha < 1.0:
+    if alpha < 0.99:
         transparent = nodes.new("ShaderNodeBsdfTransparent")
-        transparent.location = (60, -160)
+        transparent.location = (60, -260)
         mix = nodes.new("ShaderNodeMixShader")
         mix.location = (200, 0)
         mix.inputs["Fac"].default_value = float(alpha)
         links.new(transparent.outputs["BSDF"], mix.inputs[1])
         links.new(emission.outputs["Emission"], mix.inputs[2])
-        links.new(mix.outputs["Shader"], output.inputs["Surface"])
+
+        # Shadow rays see only the transparent BSDF: translucent overlays
+        # (sensor cones, callout pills, UI cards) never leave shadow speckles.
+        light_path = nodes.new("ShaderNodeLightPath")
+        light_path.location = (200, -300)
+        shadow_mix = nodes.new("ShaderNodeMixShader")
+        shadow_mix.name = "SHADOW_ALPHA_MIX"
+        shadow_mix.location = (360, 0)
+        links.new(light_path.outputs["Is Shadow Ray"], shadow_mix.inputs["Fac"])
+        links.new(mix.outputs["Shader"], shadow_mix.inputs[1])
+        links.new(transparent.outputs["BSDF"], shadow_mix.inputs[2])
+        links.new(shadow_mix.outputs["Shader"], output.inputs["Surface"])
         for attr, value in (("blend_method", "BLEND"),
                             ("surface_render_method", "DITHERED")):
             if hasattr(mat, attr):
@@ -51,6 +62,7 @@ def _emission_mat(name: str, color: str, strength: float = 1.2,
                     setattr(mat, attr, value)
                 except Exception:
                     pass
+        mat["bru3d_shadowless_alpha"] = True
     else:
         links.new(emission.outputs["Emission"], output.inputs["Surface"])
     return mat
@@ -108,6 +120,102 @@ def billboard(obj, camera, name: str = "BRU3D_Billboard"):
     constraint.owner_space = "WORLD"
     constraint.target_space = "WORLD"
     return constraint
+
+
+def _upright_billboard(root, camera):
+    """Billboard a glyph built in the X-Z plane so it faces ``camera``.
+
+    A glyph in the X-Z plane has a ``-Y`` front normal and a ``+Z`` up axis.
+    A raw ``COPY_ROTATION`` on the glyph would map ``-Y`` to camera-down, so
+    we first put the glyph under a camera-facing empty and apply a local
+    ``-90 deg X`` correction *after* the camera rotation.  That maps the
+    glyph normal to camera-forward (toward the viewer) and its up axis to
+    camera-up, so the badge stays upright at any camera azimuth.
+    """
+    if camera is None:
+        return None
+    facing = bpy.data.objects.new(f"{root.name}_Facing", None)
+    facing.empty_display_type = "PLAIN_AXES"
+    facing.empty_display_size = 0.10
+    facing.location = root.location.copy()
+    facing.rotation_mode = "XYZ"
+    bpy.context.scene.collection.objects.link(facing)
+    billboard(facing, camera)
+
+    _parent(root, facing)
+    root.location = (0.0, 0.0, 0.0)
+    root.rotation_mode = "XYZ"
+    root.rotation_euler = (-math.pi / 2.0, 0.0, 0.0)
+    root["bru3d_upright_billboard"] = facing.name
+    return facing
+
+
+def _rounded_card_xz(name: str, width: float, height: float, depth: float,
+                     material) -> bpy.types.Object:
+    """True capsule / pill shape in the X-Z plane, facing ``-Y``."""
+    radius = min(width * 0.5, height * 0.5)
+    centre_dx = max(0.0, width * 0.5 - radius)
+    steps = 14
+    points = []
+    # Right cap, bottom to top.
+    for index in range(steps + 1):
+        angle = math.radians(-90.0 + 180.0 * index / steps)
+        points.append((centre_dx + math.cos(angle) * radius,
+                       math.sin(angle) * radius))
+    # Left cap, top to bottom.
+    for index in range(steps + 1):
+        angle = math.radians(90.0 + 180.0 * index / steps)
+        points.append((-centre_dx + math.cos(angle) * radius,
+                       math.sin(angle) * radius))
+
+    vertices = [(x, 0.0, z) for x, z in points]
+    mesh = bpy.data.meshes.new(f"{name}_Mesh")
+    mesh.from_pydata(vertices, [], [tuple(range(len(vertices)))])
+    mesh.update()
+    card = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(card)
+    card.data.materials.append(material)
+    solidify = card.modifiers.new("BRU3D_PillDepth", "SOLIDIFY")
+    solidify.thickness = float(depth)
+    solidify.offset = 0.0
+    bevel = card.modifiers.new("BRU3D_PillBevel", "BEVEL")
+    bevel.width = min(depth * 0.22, radius * 0.12)
+    bevel.segments = 3
+    bevel.limit_method = "ANGLE"
+    return card
+
+
+def _bar_xz(name: str, length: float, thickness: float, y: float,
+            centre, angle_y: float, material) -> bpy.types.Object:
+    """A beveled bar lying in the X-Z plane (long axis local X)."""
+    bpy.ops.mesh.primitive_cube_add(
+        size=1.0, location=(centre[0], y, centre[1]),
+        rotation=(0.0, float(angle_y), 0.0))
+    bar = bpy.context.object
+    bar.name = name
+    bar.scale = (length, thickness, thickness)
+    _apply_scale(bar)
+    bevel = bar.modifiers.new("BRU3D_BarBevel", "BEVEL")
+    bevel.width = thickness * 0.32
+    bevel.segments = 2
+    bar.data.materials.append(material)
+    return bar
+
+
+def _triangle_xz(name: str, points, y: float, depth: float,
+                 material) -> bpy.types.Object:
+    """A thin triangular glyph in the X-Z plane with a ``-Y`` front face."""
+    vertices = [(x, y, z) for x, z in points]
+    mesh = bpy.data.meshes.new(f"{name}_Mesh")
+    mesh.from_pydata(vertices, [], [(0, 1, 2)])
+    mesh.update()
+    tri = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(tri)
+    tri.data.materials.append(material)
+    solidify = tri.modifiers.new("BRU3D_TriDepth", "SOLIDIFY")
+    solidify.thickness = float(depth)
+    solidify.offset = 0.0
+    return tri
 
 
 # ---------------------------------------------------------------------------
@@ -209,98 +317,124 @@ def make_callout(name: str, text: str, loc, cam, f0: int, f1: int,
 
 def make_arrow(name: str = "Arrow", length: float = 0.5,
                radius: float = 0.035, color: str = PALETTE["amber_gold"],
-               direction=(0.0, 0.0, -1.0), loc=(0.0, 0.0, 0.0)):
-    """A 3D arrow pointing along ``direction`` (default: down)."""
+               direction=(0.0, 0.0, -1.0), loc=(0.0, 0.0, 0.0),
+               cam=None):
+    """A 3D arrow pointing along ``direction`` (default: down).
+
+    With ``cam`` the arrow is rebuilt as an upright glyph in the X-Z plane
+    and billboarded so its direction remains readable from any camera.
+    """
     root = bpy.data.objects.new(f"{name}_Root", None)
     root.location = loc
     bpy.context.scene.collection.objects.link(root)
-
-    direction = Vector(direction)
-    if direction.length < 1e-6:
-        direction = Vector((0.0, 0.0, -1.0))
-    direction.normalize()
-    root.rotation_mode = "QUATERNION"
-    root.rotation_quaternion = Vector((0.0, 0.0, -1.0)).rotation_difference(direction)
-
     mat = _emission_mat(f"{name}_Mat", color, strength=1.1)
-    shaft_depth = length * 0.68
-    bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=radius,
-                                        depth=shaft_depth,
-                                        location=(0.0, 0.0, -shaft_depth / 2.0))
-    shaft = bpy.context.object
-    shaft.name = f"{name}_Shaft"
-    shaft.data.materials.append(mat)
-    _parent(shaft, root)
 
-    bpy.ops.mesh.primitive_cone_add(vertices=16, radius1=radius * 2.4,
-                                    radius2=0.0, depth=length * 0.32,
-                                    location=(0.0, 0.0, -shaft_depth - length * 0.16))
-    tip = bpy.context.object
-    tip.name = f"{name}_Tip"
-    tip.data.materials.append(mat)
-    _parent(tip, root)
+    if cam is None:
+        direction = Vector(direction)
+        if direction.length < 1e-6:
+            direction = Vector((0.0, 0.0, -1.0))
+        direction.normalize()
+        root.rotation_mode = "QUATERNION"
+        root.rotation_quaternion = Vector((0.0, 0.0, -1.0)).rotation_difference(direction)
+
+        shaft_depth = length * 0.68
+        bpy.ops.mesh.primitive_cylinder_add(
+            vertices=12, radius=radius, depth=shaft_depth,
+            location=(0.0, 0.0, -shaft_depth / 2.0))
+        shaft = bpy.context.object
+        shaft.name = f"{name}_Shaft"
+        shaft.data.materials.append(mat)
+        _parent(shaft, root)
+
+        bpy.ops.mesh.primitive_cone_add(
+            vertices=16, radius1=radius * 2.4, radius2=0.0,
+            depth=length * 0.32,
+            location=(0.0, 0.0, -shaft_depth - length * 0.16))
+        tip = bpy.context.object
+        tip.name = f"{name}_Tip"
+        tip.data.materials.append(mat)
+        _parent(tip, root)
+    else:
+        # Project onto the glyph plane (X-Z) and keep the arrow upright.
+        d = Vector(direction)
+        d = Vector((d.x, 0.0, d.z))
+        if d.length < 1e-6:
+            d = Vector((0.0, 0.0, -1.0))
+        d.normalize()
+        angle_y = math.atan2(-d.z, d.x)
+        shaft_len = length * 0.68
+        shaft_centre = d * (shaft_len * 0.5)
+        shaft = _bar_xz(f"{name}_Shaft", shaft_len, radius * 2.0, 0.0,
+                        (shaft_centre.x, shaft_centre.z), angle_y, mat)
+        _parent(shaft, root)
+
+        perp = Vector((-d.z, 0.0, d.x)).normalized()
+        base_centre = d * shaft_len
+        tip_length = length * 0.32
+        half_width = radius * 2.4
+        base_right = base_centre + perp * half_width
+        base_left = base_centre - perp * half_width
+        tip = d * (shaft_len + tip_length)
+        tri = _triangle_xz(
+            f"{name}_Tip",
+            [(base_right.x, base_right.z),
+             (base_left.x, base_left.z),
+             (tip.x, tip.z)],
+            0.0, radius * 0.75, mat)
+        _parent(tri, root)
+        _upright_billboard(root, cam)
     return root
 
 
 def make_checkmark(name: str = "Checkmark", size: float = 0.4,
                    thickness: float = 0.06,
                    color: str = PALETTE["lime_green"],
-                   loc=(0.0, 0.0, 0.0)):
-    """A bold 3D check mark in the XY plane."""
+                   loc=(0.0, 0.0, 0.0), cam=None):
+    """A bold check mark built upright in the X-Z plane, facing ``-Y``."""
     root = bpy.data.objects.new(f"{name}_Root", None)
     root.location = loc
     bpy.context.scene.collection.objects.link(root)
     mat = _emission_mat(f"{name}_Mat", color, strength=1.2)
 
-    strokes = [
-        ("Short", (size * 0.42, thickness, thickness * 0.6),
-         (-size * 0.22, -size * 0.04, 0.0), math.radians(-48)),
-        ("Long", (size * 0.78, thickness, thickness * 0.6),
-         (size * 0.10, size * 0.06, 0.0), math.radians(42)),
-    ]
-    for label, dims, position, angle in strokes:
-        bpy.ops.mesh.primitive_cube_add(size=1.0, location=position,
-                                        rotation=(0.0, 0.0, angle))
-        stroke = bpy.context.object
-        stroke.name = f"{name}_{label}"
-        stroke.scale = dims
-        _apply_scale(stroke)
-        bevel = stroke.modifiers.new("Bevel", "BEVEL")
-        bevel.width = thickness * 0.35
-        bevel.segments = 2
-        stroke.data.materials.append(mat)
+    # Short descending stroke and long ascending stroke meet at the vertex.
+    strokes = (
+        ("Short", size * 0.44, (-size * 0.31, -size * 0.12),
+         math.radians(52.0)),
+        ("Long", size * 0.80, (size * 0.12, -size * 0.05),
+         math.radians(-38.0)),
+    )
+    for label, length, centre, angle_y in strokes:
+        stroke = _bar_xz(f"{name}_{label}", length, thickness, 0.0,
+                         centre, angle_y, mat)
         _parent(stroke, root)
+
+    _upright_billboard(root, cam)
     return root
 
 
 def make_red_x(name: str = "RedX", size: float = 0.4,
                thickness: float = 0.07, color: str = PALETTE["coral_red"],
-               loc=(0.0, 0.0, 0.0)):
-    """A bold 3D red X in the XY plane."""
+               loc=(0.0, 0.0, 0.0), cam=None):
+    """A bold red X built upright in the X-Z plane, facing ``-Y``."""
     root = bpy.data.objects.new(f"{name}_Root", None)
     root.location = loc
     bpy.context.scene.collection.objects.link(root)
     mat = _emission_mat(f"{name}_Mat", color, strength=1.2)
 
-    for index, angle in enumerate((math.radians(45), math.radians(-45))):
-        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.0, 0.0, 0.0),
-                                        rotation=(0.0, 0.0, angle))
-        stroke = bpy.context.object
-        stroke.name = f"{name}_Stroke_{index}"
-        stroke.scale = (size, thickness, thickness * 0.6)
-        _apply_scale(stroke)
-        bevel = stroke.modifiers.new("Bevel", "BEVEL")
-        bevel.width = thickness * 0.35
-        bevel.segments = 2
-        stroke.data.materials.append(mat)
+    for index, angle in enumerate((45.0, -45.0)):
+        stroke = _bar_xz(f"{name}_Stroke_{index}", size, thickness, 0.0,
+                         (0.0, 0.0), math.radians(angle), mat)
         _parent(stroke, root)
+
+    _upright_billboard(root, cam)
     return root
 
 
 def make_rewind_badge(name: str = "Rewind", size: float = 0.3,
                       color: str = PALETTE["warm_cream"],
-                      loc=(0.0, 0.0, 0.0), bg_pill: bool = True):
-    """A ``<<`` rewind glyph, optionally on a dark ink pill."""
+                      loc=(0.0, 0.0, 0.0), bg_pill: bool = True,
+                      cam=None):
+    """A ``<<`` rewind glyph, upright in X-Z and optionally on a dark pill."""
     root = bpy.data.objects.new(f"{name}_Root", None)
     root.location = loc
     bpy.context.scene.collection.objects.link(root)
@@ -309,28 +443,23 @@ def make_rewind_badge(name: str = "Rewind", size: float = 0.3,
     if bg_pill:
         pill_mat = _emission_mat(f"{name}_PillMat", PALETTE["ink"],
                                  strength=0.18, alpha=0.96)
-        pill = _rounded_card(f"{name}_Pill", size * 1.5, size * 1.05,
-                             size * 0.10, pill_mat)
+        pill = _rounded_card_xz(f"{name}_Pill", size * 1.5, size * 1.05,
+                                size * 0.10, pill_mat)
         _parent(pill, root)
         pill.location = (0.0, 0.0, 0.0)
 
     half = size * 0.34
+    front_y = -size * 0.062
     for index, offset in enumerate((size * 0.18, -size * 0.18)):
-        vertices = [
-            (offset, half, 0.0),
-            (offset, -half, 0.0),
-            (offset - size * 0.42, 0.0, 0.0),
-        ]
-        mesh = bpy.data.meshes.new(f"{name}_Tri_{index}")
-        mesh.from_pydata(vertices, [], [(0, 1, 2)])
-        mesh.update()
-        tri = bpy.data.objects.new(f"{name}_Tri_{index}", mesh)
-        bpy.context.scene.collection.objects.link(tri)
-        tri.data.materials.append(mat)
-        solidify = tri.modifiers.new("Thickness", "SOLIDIFY")
-        solidify.thickness = size * 0.10
+        tri = _triangle_xz(
+            f"{name}_Tri_{index}",
+            [(offset, half),
+             (offset - size * 0.42, 0.0),
+             (offset, -half)],
+            front_y, size * 0.02, mat)
         _parent(tri, root)
-        tri.location = (0.0, 0.0, size * 0.10)
+
+    _upright_billboard(root, cam)
     return root
 
 

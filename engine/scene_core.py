@@ -39,6 +39,8 @@ MOODS = {
         "sun_energy": 4.0,
         "sun_rotation": (52.0, 0.0, 35.0),
         "world_strength": 1.0,
+        "fill_color": "#bcd9f2",
+        "fill_energy": 0.55,
     },
     "storm": {
         "sky": "#5b6673",
@@ -46,6 +48,8 @@ MOODS = {
         "sun_energy": 1.2,
         "sun_rotation": (64.0, 0.0, 12.0),
         "world_strength": 1.0,
+        "fill_color": "#8fa8c8",
+        "fill_energy": 0.28,
     },
     "night": {
         "sky": "#0b1220",
@@ -53,6 +57,8 @@ MOODS = {
         "sun_energy": 0.65,
         "sun_rotation": (70.0, 0.0, -25.0),
         "world_strength": 1.0,
+        "fill_color": "#8fa8ff",
+        "fill_energy": 0.18,
     },
     "alert": {
         "sky": "#3a1414",
@@ -60,6 +66,8 @@ MOODS = {
         "sun_energy": 2.6,
         "sun_rotation": (48.0, 0.0, 80.0),
         "world_strength": 1.0,
+        "fill_color": "#bcd9f2",
+        "fill_energy": 0.30,
     },
     "warm": {
         "sky": "#f2c9a0",
@@ -67,11 +75,14 @@ MOODS = {
         "sun_energy": 3.6,
         "sun_rotation": (38.0, 0.0, 55.0),
         "world_strength": 1.0,
+        "fill_color": "#bcd9f2",
+        "fill_energy": 0.45,
     },
 }
 
 WORLD_NAME = "BRU3D_World"
 SUN_NAME = "BRU3D_Sun"
+FILL_NAME = "BRU3D_Fill"
 
 
 # ---------------------------------------------------------------------------
@@ -279,6 +290,32 @@ def setup_sun(scene=None, energy: float = 4.0, color: str = "#fff3dd",
     return sun
 
 
+def setup_fill_light(scene=None, energy: float = 0.55,
+                     color: str = "#bcd9f2",
+                     rotation=(64.0, 0.0, -145.0)) -> bpy.types.Object:
+    """Create (or replace) a soft, cool, shadowless fill SUN.
+
+    The fill is intentionally a *secondary* SUN at low energy with shadows
+    disabled.  It lifts the shaded side of toon characters and cutaway walls
+    without adding a second hard shadow or changing the crisp key-light look.
+    """
+    scene = scene or bpy.context.scene
+    old = bpy.data.objects.get(FILL_NAME)
+    if old is not None:
+        bpy.data.objects.remove(old, do_unlink=True)
+
+    light_data = bpy.data.lights.new(FILL_NAME, type="SUN")
+    light_data.energy = float(energy)
+    light_data.color = hex_to_rgb(color)
+    light_data.angle = math.radians(38.0)  # soft, but shadowless
+    light_data.use_shadow = False
+    fill = bpy.data.objects.new(FILL_NAME, light_data)
+    fill.rotation_euler = tuple(math.radians(v) for v in rotation)
+    scene.collection.objects.link(fill)
+    fill["bru3d_fill_light"] = True
+    return fill
+
+
 # ---------------------------------------------------------------------------
 # Mood system
 # ---------------------------------------------------------------------------
@@ -295,6 +332,7 @@ def set_mood(frame: int, mood: str = "day", keyframe: bool = True) -> dict:
     scene = bpy.context.scene
     world = scene.world or setup_world(scene)
     sun = bpy.data.objects.get(SUN_NAME) or setup_sun(scene)
+    fill = bpy.data.objects.get(FILL_NAME) or setup_fill_light(scene)
 
     tree = world.node_tree
     sky_mix = tree.nodes.get("BRU3D_Sky")
@@ -319,8 +357,16 @@ def set_mood(frame: int, mood: str = "day", keyframe: bool = True) -> dict:
         light.keyframe_insert("energy", frame=frame)
         sun.keyframe_insert("rotation_euler", frame=frame)
 
+    fill_light = fill.data
+    fill_light.color = hex_to_rgb(preset.get("fill_color", "#bcd9f2"))
+    fill_light.energy = float(preset.get("fill_energy", 0.55))
+    if keyframe:
+        fill_light.keyframe_insert("color", frame=frame)
+        fill_light.keyframe_insert("energy", frame=frame)
+
     world["bru3d_mood"] = mood
-    return {"mood": mood, "frame": frame, "sun": sun, "world": world}
+    return {"mood": mood, "frame": frame, "sun": sun, "fill": fill,
+            "world": world}
 
 
 def set_world_strength(strength: float, frame: int | None = None) -> None:
@@ -342,7 +388,9 @@ def setup_scene(aspect: str = "9:16", fps: int = 24, samples: int = 8,
                 gpu: str = "AUTO", resolution=None, transparent: bool = False,
                 frame_start: int = 1, frame_end: int = 240,
                 denoise: bool = False, sun_energy: float = 4.0,
-                sky_color: str = "#bcd9f2") -> bpy.types.Scene:
+                sky_color: str = "#bcd9f2",
+                fill_energy: float = 0.55,
+                fill_color: str = "#bcd9f2") -> bpy.types.Scene:
     """Configure a complete @bru3D toon render scene and return it."""
     if aspect not in ASPECTS:
         raise ValueError(f"aspect must be one of {sorted(ASPECTS)}, got {aspect!r}")
@@ -377,11 +425,18 @@ def setup_scene(aspect: str = "9:16", fps: int = 24, samples: int = 8,
 
     setup_world(scene, sky_color=sky_color)
     setup_sun(scene, energy=sun_energy)
+    if fill_energy > 0.0:
+        setup_fill_light(scene, energy=fill_energy, color=fill_color)
+    else:
+        old_fill = bpy.data.objects.get(FILL_NAME)
+        if old_fill is not None:
+            bpy.data.objects.remove(old_fill, do_unlink=True)
 
     scene["bru3d_aspect"] = aspect
     scene["bru3d_device"] = device
     scene["bru3d_fps"] = int(fps)
     scene["bru3d_samples"] = int(samples)
+    scene["bru3d_fill_energy"] = float(fill_energy)
     return scene
 
 

@@ -96,6 +96,106 @@ SOURCES = {
         "license": "CC0-1.0",
         "credit": "Kenney Starter Kit Racing (3D models CC0)",
     },
+    "characters/quaternius_female_casual.glb": {
+        "source": "https://github.com/bstrauss23/quaternius-models",
+        "license": "CC0-1.0",
+        "credit": "Quaternius animated women",
+    },
+    "characters/kenney_worker.glb": {
+        "source": "https://github.com/shorepine/kenney",
+        "license": "CC0-1.0",
+        "credit": "Kenney Mini Arcade (employee character, CC0 mirror)",
+    },
+    "furniture/kenney_sofa.glb": {
+        "source": "https://github.com/shorepine/kenney",
+        "license": "CC0-1.0",
+        "credit": "Kenney Furniture Kit (CC0 mirror)",
+    },
+    "furniture/kenney_desk.glb": {
+        "source": "https://github.com/shorepine/kenney",
+        "license": "CC0-1.0",
+        "credit": "Kenney Furniture Kit (CC0 mirror)",
+    },
+    "furniture/kenney_table.glb": {
+        "source": "https://github.com/shorepine/kenney",
+        "license": "CC0-1.0",
+        "credit": "Kenney Furniture Kit (CC0 mirror)",
+    },
+    "furniture/kenney_fridge.glb": {
+        "source": "https://github.com/shorepine/kenney",
+        "license": "CC0-1.0",
+        "credit": "Kenney Furniture Kit (CC0 mirror)",
+    },
+    "furniture/kenney_toilet.glb": {
+        "source": "https://github.com/shorepine/kenney",
+        "license": "CC0-1.0",
+        "credit": "Kenney Furniture Kit (CC0 mirror)",
+    },
+    "furniture/kenney_lamp.glb": {
+        "source": "https://github.com/shorepine/kenney",
+        "license": "CC0-1.0",
+        "credit": "Kenney Furniture Kit (CC0 mirror)",
+    },
+    "furniture/kenney_tv.glb": {
+        "source": "https://github.com/shorepine/kenney",
+        "license": "CC0-1.0",
+        "credit": "Kenney Furniture Kit (CC0 mirror)",
+    },
+    "furniture/kenney_laptop.glb": {
+        "source": "https://github.com/shorepine/kenney",
+        "license": "CC0-1.0",
+        "credit": "Kenney Furniture Kit (CC0 mirror)",
+    },
+    "vehicles/kenney_car/sedan.glb": {
+        "source": "https://github.com/shorepine/kenney",
+        "license": "CC0-1.0",
+        "credit": "Kenney Car Kit (CC0 mirror)",
+    },
+    "vehicles/kenney_car/cone.glb": {
+        "source": "https://github.com/shorepine/kenney",
+        "license": "CC0-1.0",
+        "credit": "Kenney Car Kit (CC0 mirror)",
+    },
+    "vehicles/airplane.glb": {
+        "source": "original:@bru3D",
+        "license": "CC0-1.0",
+        "credit": "Original @bru3D procedural airplane, dedicated CC0-1.0",
+    },
+    "vehicles/helicopter.glb": {
+        "source": "original:@bru3D",
+        "license": "CC0-1.0",
+        "credit": "Original @bru3D procedural helicopter, dedicated CC0-1.0",
+    },
+    "architecture/quaternius_building_small.glb": {
+        "source": "https://github.com/bstrauss23/quaternius-models",
+        "license": "CC0-1.0",
+        "credit": "Quaternius city buildings",
+    },
+    "architecture/quaternius_building_medium.glb": {
+        "source": "https://github.com/bstrauss23/quaternius-models",
+        "license": "CC0-1.0",
+        "credit": "Quaternius city buildings",
+    },
+    "animals/quaternius_shiba.glb": {
+        "source": "https://github.com/Dustyluc123/goblo",
+        "license": "CC0-1.0",
+        "credit": "Quaternius Ultimate Animated Animals (CC0 mirror)",
+    },
+    "animals/vuena_owl.glb": {
+        "source": "https://github.com/Vuena/free-low-poly-animals-cc0",
+        "license": "CC0-1.0",
+        "credit": "Vuena free low-poly animals",
+    },
+    "nature/quaternius_pine.glb": {
+        "source": "https://github.com/bstrauss23/quaternius-models",
+        "license": "CC0-1.0",
+        "credit": "Quaternius stylized nature",
+    },
+    "nature/quaternius_grass.glb": {
+        "source": "https://github.com/bstrauss23/quaternius-models",
+        "license": "CC0-1.0",
+        "credit": "Quaternius stylized nature",
+    },
 }
 
 

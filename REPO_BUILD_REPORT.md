@@ -3,8 +3,8 @@
 **Generated:** 2026-12-06  
 **Repository URL:** https://github.com/Nhktech/bru3d-blender-engine  
 **GitHub owner:** `Nhktech`  
-**Commit:** `<pending>`  
-**Publish status:** AUTHENTICATED AS Nhktech — PREPARING PUBLIC PUSH
+**Commit:** `af02861a65ced7d280ca10d178cf8e43976c01dd`  
+**Publish status:** PUBLISHED — PUBLIC REPOSITORY LIVE
 
 ---
 
@@ -25,10 +25,10 @@ two headless Blender test suites on this machine:
 | Contact-sheet CLI | `render_runner.py --mode contact_sheet` | **PASS** — 541,364-byte PNG |
 | MP4 CLI | `render_runner.py --mode render` | **PASS** — 226,220-byte H.264/ISO MP4 |
 
-The only remaining external step is GitHub authentication: `gh auth status`
-reports that no GitHub host is logged in on this machine. The repository is
-fully committed locally and ready to create/push as soon as a token or
-`gh auth login` is available.
+The repository is published publicly at
+**https://github.com/Nhktech/bru3d-blender-engine**. GitHub CLI is
+authenticated as `Nhktech`; the engine commit and this report are pushed to
+`master`.
 
 ---
 
@@ -930,16 +930,18 @@ git add .
 git commit -m "Build @bru3D toon animation engine with verified CC0 assets"
 ```
 
-* Local commit: `<pending>`
+* Local commit: `af02861a65ced7d280ca10d178cf8e43976c01dd`
 * Remote: https://github.com/Nhktech/bru3d-blender-engine
 * Public visibility: **yes** (planned `gh repo create ... --public`)
-* `gh auth status` at build time: **not logged in** — push pending credentials.
+* `gh auth status`: **logged in as Nhktech**; repository created public and pushed.
 
-Push command once authenticated:
+Executed publish command:
 
 ```bash
 gh repo create bru3d-blender-engine --public --source=. --remote=origin --push
 ```
+
+Remote: `origin` → `https://github.com/Nhktech/bru3d-blender-engine.git`.
 
 ---
 

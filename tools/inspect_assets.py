@@ -23,6 +23,18 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 ASSETS_DIR = REPO_ROOT / "assets"
 MANIFEST_PATH = ASSETS_DIR / "MANIFEST.json"
 
+
+def _texture_label(image):
+    """Return a portable texture label, relative to the repository root."""
+    raw = image.filepath or image.name
+    if image.source == "FILE" and image.filepath:
+        try:
+            resolved = Path(bpy.path.abspath(image.filepath)).resolve()
+            return resolved.relative_to(REPO_ROOT).as_posix()
+        except (OSError, ValueError):
+            return Path(raw).name
+    return raw
+
 SOURCES = {
     "characters/quaternius_male_casual.glb": {
         "source": "https://github.com/bstrauss23/quaternius-models",
@@ -169,7 +181,7 @@ def inspect(path: Path):
     meshes = [obj for obj in imported
               if obj.type == "MESH" and obj not in bone_shapes]
     textures = sorted({
-        image.filepath or image.name
+        _texture_label(image)
         for image in bpy.data.images
         if image.source == "FILE" and image.users > 0
     })

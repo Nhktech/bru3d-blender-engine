@@ -272,7 +272,7 @@ measured with `tools/inspect_assets.py`, and recorded in
 ```json
 {
   "schema": "bru3d-asset-manifest/1",
-  "generated_utc": "2026-12-06T08:28:24+00:00",
+  "generated_utc": "2026-12-06T09:49:00+00:00",
   "blender_version": "4.0.2",
   "unit": "metre",
   "note": "Every entry was imported in Blender 4.0.2 and measured; corrupt/non-glTF files are removed automatically.",
@@ -736,7 +736,7 @@ measured with `tools/inspect_assets.py`, and recorded in
       "meshes": 4,
       "materials": 1,
       "textures": [
-        "/data/data/com.termux/files/home/what-if/bru3d-blender-engine/assets/vehicles/Textures/colormap.png"
+        "assets/vehicles/Textures/colormap.png"
       ],
       "bone_shapes": 0,
       "armatures": 0,
@@ -768,7 +768,7 @@ measured with `tools/inspect_assets.py`, and recorded in
       "meshes": 6,
       "materials": 1,
       "textures": [
-        "/data/data/com.termux/files/home/what-if/bru3d-blender-engine/assets/vehicles/Textures/colormap.png"
+        "assets/vehicles/Textures/colormap.png"
       ],
       "bone_shapes": 0,
       "armatures": 0,
